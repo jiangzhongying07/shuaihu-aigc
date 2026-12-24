@@ -2,6 +2,9 @@
 
 Photoshop 里的 AI 修图 / 生图工作台：插件面板 + 桌面浮窗（胶囊）+ 本地后台三件套，支持 **豆包网页免费生图** 和 **API 模型**，修图结果直接贴回 PS 图层。
 
+
+> 下载页（国内加速）：<https://ps.20082020.xyz/> · 直链：<https://ps.20082020.xyz/shuaihu-mac.zip>（反代本仓库 Release 的最新包）
+
 ## 功能一览
 
 - **豆包区（免费网页生图）**：扫码登录豆包账号 → 上传主图 + 提示词 → 后台 Chrome 静默跑图（全程不弹窗）→ 结果图直接回 PS；多账号池、额度用完自动换号、人机验证自动换干净对话页重试。
@@ -24,7 +27,7 @@ Photoshop 里的 AI 修图 / 生图工作台：插件面板 + 桌面浮窗（胶
 打开「终端」，整段复制粘贴，回车：
 
 ```bash
-cd ~/Downloads && curl -L -sS -o shuaihu-mac.zip "https://github.com/jiangzhongying07/shuaihu-aigc/releases/latest/download/shuaihu-mac.zip" && ditto -x -k shuaihu-mac.zip . && bash *AIGC*/*安装*.command
+cd ~/Downloads && curl -L -sS -o shuaihu-mac.zip "https://ps.20082020.xyz/shuaihu-mac.zip" && ditto -x -k shuaihu-mac.zip . && bash *AIGC*/*安装*.command
 ```
 
 它会自动：下载最新安装包 → 解压 → 装 PS 插件（UXP）→ 在「应用程序」生成带 SH 图标的 **帅虎AIGC启动**（程序本体自动搬到 `~/Library/Application Support/SHUAIHU/App`，下载文件夹里的包之后可删）。
