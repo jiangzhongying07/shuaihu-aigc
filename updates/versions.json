@@ -1,0 +1,11 @@
+{
+ "versions": [
+  {
+   "version": "0.2.0",
+   "date": "2026-12-26",
+   "win_update": "updates/shuaihu-win-update.zip",
+   "win_archive": "updates/archive/v0.2.0/shuaihu-win-update.zip",
+   "mac": "https://github.com/jiangzhongying07/shuaihu-aigc/releases/download/v0.2.0/shuaihu-mac.zip"
+  }
+ ]
+}
