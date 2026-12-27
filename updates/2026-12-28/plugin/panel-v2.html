@@ -1,0 +1,1363 @@
+<!doctype html><html lang="zh-CN" style="color-scheme: dark"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+
+
+
+<main class="app" data-theme="deep">
+
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       v1.3.0 · 横条模式外壳（strip mode）
+       面板拖宽到 ≥760px 自动启用：一条横条 = 加图 / 共用提示词 / 功能胶囊
+       / 清晰度 / 张数 / 选区 / 参数抽屉 / 播放；下方一条结果条。
+       窄面板仍走原来的经典布局（top-dock + 功能页），逻辑一行不改。
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div class="strip-ui" id="strip-ui" hidden>
+    <!-- v1.3.7：结果图直接显示在横条面板顶部左上方，一页最多 3 张，多出来的用左右箭头翻页 -->
+    <div class="strip-gallery" id="strip-gallery" hidden>
+      <div class="strip-gallery-arrow" id="strip-gallery-prev" role="button" tabindex="0" title="上一组结果" aria-label="上一组结果">‹</div>
+      <div class="strip-gallery-track" id="strip-gallery-track"></div>
+      <div class="strip-gallery-arrow" id="strip-gallery-next" role="button" tabindex="0" title="下一组结果" aria-label="下一组结果">›</div>
+      <div class="strip-gallery-clear" id="strip-gallery-clear" role="button" tabindex="0" title="清空候选" aria-label="清空候选">✕</div>
+    </div>
+    <!-- v1.5.5：无框浮窗状态条（PS 面板退居入口；真正的界面在桌面浮窗里） -->
+    <div class="strip-floatbar" id="strip-floatbar">
+      <span class="fb-dot" id="fb-dot">●</span>
+      <span class="fb-text" id="fb-text">无框浮窗</span>
+      <label class="fb-chk"><input type="checkbox" id="fb-auto" checked> 自动启动</label>
+      <button class="fb-btn" id="fb-show">唤到前台</button>
+      <button class="fb-btn" id="fb-only">只用浮窗</button>
+    </div>
+
+    <div class="strip-bar">
+      <div class="strip-add" id="strip-add" role="button" tabindex="0" title="添加图片：采集当前图层或画布" aria-label="添加图片"><span class="strip-plus">+</span></div>
+      <input id="strip-prompt" class="strip-prompt" type="text" maxlength="4000" placeholder="请输入提示词" autocomplete="off" spellcheck="false" aria-label="提示词">
+      <!-- v1.3.5：设置按钮移到工具行最左，点击直接展开设置内容（原参数抽屉按钮改造） -->
+      <div class="strip-tool" id="strip-float-btn" role="button" tabindex="0" title="打开桌面浮动面板（无框，浮在画布上）" aria-label="打开桌面浮动面板"><span style="font-size:13px;line-height:1">浮</span></div>
+      <div class="strip-icon-btn strip-settings-btn" id="strip-params-btn" role="button" tabindex="0" title="设置" aria-label="设置"><img class="strip-ico" src="icons/settings.png" width="18" height="18" alt=""></div>
+      <div class="strip-function-wrap">
+        <div class="strip-capsule strip-function" id="strip-function-btn" role="button" tabindex="0" title="选择功能" aria-label="选择功能">
+          <img class="strip-ico" src="icons/ui-match_color-16.png" width="16" height="16" alt="">
+          <span class="strip-fn-label" id="strip-fn-label">Qwen全能编辑</span>
+          <span class="strip-caret">⌄</span>
+        </div>
+        <div class="strip-menu" id="strip-function-menu" hidden>
+          <div class="strip-menu-item" data-strip-view="removebg">移除背景</div>
+          <div class="strip-menu-item" data-strip-view="huanzhuang">换装</div>
+          <div class="strip-menu-item" data-strip-view="generate">文生图</div>
+          <div class="strip-menu-item" data-strip-view="upscale">高清放大</div>
+          <!-- v1.8.75：H3 高清修复 12K直出（MiniMax H3 分块） -->
+          <div class="strip-menu-item" data-strip-view="h3restore">H3 高清修复 12K直出</div>
+          <div class="strip-menu-item" data-strip-view="aiupscale">放大KY</div>
+          <div class="strip-menu-item" data-strip-view="colorrestore">颜色恢复（图像颜色匹配）</div>
+          <div class="strip-menu-item" data-strip-view="mossxitu">MOSS洗图</div>
+          <div class="strip-menu-item" data-strip-view="yifu">精修衣服</div>
+          <div class="strip-menu-item" data-strip-view="ronghe">融图</div>
+          <div class="strip-menu-item" data-strip-view="qwenall">Qwen全能编辑</div>
+          <div class="strip-menu-item" data-strip-view="apiedit2">API编辑（新）</div>
+          <div class="strip-menu-item" data-strip-view="apigen">API编辑（通用）</div>
+          <!-- v1.5.8：功能菜单末尾加「设置」（与桌面浮窗一致） -->
+          <div class="strip-menu-item" data-strip-action="settings">设置</div>
+        </div>
+      </div>
+      <!-- v1.4.5：词库 + 提示词增强，放回横条工具行（紧跟「重绘」等功能胶囊右侧） -->
+      <div class="strip-tool strip-lex-btn" id="strip-lex-btn" role="button" tabindex="0" title="提示词库：打开之前那套分类/词条，选词自动填入上方提示词框" aria-label="提示词库"><img class="strip-ico" src="icons/ui-lex_area-16.png" width="16" height="16" alt=""></div>
+      <div class="strip-tool strip-restore-btn" id="strip-restore-btn" role="button" tabindex="0" title="恢复成增强前的原始提示词" aria-label="恢复原词"><span style="font-size:13px;line-height:1">↩</span></div>
+      <div class="strip-tool strip-prefix-btn" id="strip-prefix-btn" role="button" tabindex="0" title="默认词（重绘区）：开关 / 设置默认前缀" aria-label="默认词"><span style="font-size:12px;line-height:1">默</span></div>
+      <div class="strip-tool strip-enhance-btn" id="strip-enhance-btn" role="button" tabindex="0" title="提示词增强：先写一两句短词，点此由本地 AI 扩写成完整提示词并回填" aria-label="提示词增强"><img class="strip-ico" src="icons/ui-enhance_prompt-16.png" width="16" height="16" alt=""></div>
+      <div class="strip-capsule strip-params-capsule" id="strip-drawer-btn" role="button" tabindex="0" title="本次参数（倍数 / 创意 / 采样长边等）" aria-label="本次参数"><span style="font-size:12px;line-height:1">参</span><span class="strip-caret">⌄</span></div>
+      <div class="strip-capsule strip-mp" id="strip-mp-btn" role="button" tabindex="0" title="清晰度" aria-label="清晰度"><img class="strip-ico" src="icons/ui-megapixel-16.png" width="16" height="16" alt=""><span id="strip-mp-label">2K</span><span class="strip-caret">⌄</span></div>
+      <div class="strip-menu strip-menu-small" id="strip-mp-menu" hidden>
+        <div class="strip-menu-item" data-strip-mp="1">1K · 1.0MP</div>
+        <div class="strip-menu-item" data-strip-mp="1.5">1.5K · 1.5MP</div>
+        <div class="strip-menu-item" data-strip-mp="2">2K · 2.0MP</div>
+        <div class="strip-menu-item" data-strip-mp="2.5">2.5K · 2.5MP</div>
+        <div class="strip-menu-item" data-strip-mp="3">3K · 3.0MP</div>
+        <div class="strip-menu-item" data-strip-mp="3.5">3.5K · 3.5MP</div>
+        <div class="strip-menu-item" data-strip-mp="4">4K · 4.0MP</div>
+      </div>
+      <div class="strip-capsule strip-count" id="strip-count-btn" role="button" tabindex="0" title="每次跑图张数" aria-label="每次跑图张数"><span id="strip-count-label">1</span><span class="strip-caret">⌄</span></div>
+      <div class="strip-menu strip-menu-small" id="strip-count-menu" hidden>
+        <div class="strip-menu-item" data-strip-count="1">1 张</div>
+        <div class="strip-menu-item" data-strip-count="2">2 张</div>
+        <div class="strip-menu-item" data-strip-count="3">3 张</div>
+        <div class="strip-menu-item" data-strip-count="4">4 张</div>
+      </div>
+      <!-- v1.3.9：真正的「批量选区开关」+「批量跑图键」从经典页找回，放到启动键旁（见下方） -->
+      <!-- v1.3.4：常用参数提到横条，点击转发到抽屉里对应的真实控件，业务逻辑不变 -->
+      <div class="strip-tool" id="strip-tool-aspect" data-strip-tool="aspect" role="button" tabindex="0" title="宽高比 / 原始比例" aria-label="宽高比"><img class="strip-ico" src="icons/ui-aspect-16.png" width="16" height="16" alt=""></div>
+      <div class="strip-tool" id="strip-tool-mask" data-strip-tool="mask" role="button" tabindex="0" title="遮罩力度 / 降噪" aria-label="遮罩力度"><img class="strip-ico" src="icons/ui-mask_strength-16.png" width="16" height="16" alt=""></div>
+      <div class="strip-tool" id="strip-tool-detail" data-strip-tool="detail" role="button" tabindex="0" title="恢复细节" aria-label="恢复细节"><img class="strip-ico" src="icons/ui-restore_detail-16.png" width="16" height="16" alt=""></div>
+      <div class="strip-tool" id="strip-tool-seed" data-strip-tool="seed" role="button" tabindex="0" title="随机种子模式" aria-label="随机种子"><img class="strip-ico" src="icons/ui-seed-20.png" width="16" height="16" alt=""></div>
+      <!-- v1.7.2：选区边缘按钮已按用户要求移除（觉得没意义），浮窗与横条都不再显示 -->
+      <!-- v1.4.3：取消 / 启动 / 批量两键成组放右上角；批量选区+批量跑图两键排在启动键下方 -->
+      <div class="strip-run-cluster">
+        <div class="strip-run-top">
+          <!-- v1.3.4：取消键移到启动键旁；v1.3.9 按用户要求缩小 -->
+          <div class="strip-icon-btn strip-stop" id="strip-stop" role="button" tabindex="0" title="取消当前任务" aria-label="取消当前任务"><img class="strip-ico" src="icons/ui-close-16.png" width="16" height="16" alt=""></div>
+          <div class="strip-play" id="strip-run" role="button" tabindex="0" title="开始生成 · 运行中点击＝排队下一张（按当次选区）" aria-label="开始生成"><img class="strip-run-img" src="icons/ui-run-btn-00.png" width="34" height="34" alt=""><span class="strip-run-clock" id="strip-run-clock" hidden>00:00</span><span class="strip-run-badge" id="strip-run-badge" hidden>1/1</span></div>
+        </div>
+        <div class="strip-run-bottom-batch">
+          <!-- v1.4.3：批量选区开关（真正的 SH_SEL_BATCH）+ 批量跑图键，移到启动键下方 -->
+          <div class="strip-icon-btn strip-selbatch" id="strip-selbatch-btn" data-sel-batch-toggle role="button" tabindex="0" aria-pressed="false" title="批量选区：关 · 点这里开启（批量只跑有选区的文档）" aria-label="批量选区开关"><img class="strip-ico" src="icons/ui-selection_batch-20.png" width="18" height="18" alt=""></div>
+          <div class="strip-icon-btn strip-batch" id="strip-batch-btn" role="button" tabindex="0" title="批量生成（连跑所选张数 / 逐张文档）" aria-label="批量生成"><img class="strip-ico" src="icons/ui-batch-20.png" width="18" height="18" alt=""></div>
+        </div>
+      </div>
+    </div>
+    <div class="strip-subline" id="strip-subline"><span class="strip-status" id="strip-status">就绪</span><span class="strip-elapsed" id="strip-elapsed" hidden>用时 00:00</span><span class="strip-progress" id="strip-progress"></span></div>
+    <!-- v1.4.2：宽高比 / 遮罩力度等工具浮层的横条可见容器。经典页 run-block 在横条模式下
+         被搬进默认 hidden 的 #strip-drawer，浮层弹在里面看不见；这里把浮层 DOM 临时搬来显示。 -->
+    <div class="strip-tool-pop" id="strip-tool-pop" hidden></div>
+    <div class="strip-drawer" id="strip-drawer" hidden><div class="strip-drawer-head"><b>本次参数</b><span id="strip-drawer-view">—</span></div><div class="strip-drawer-body" id="strip-drawer-body"></div></div>
+    <!-- v1.3.5：设置按钮的内容直接搬进横条，点击即在横条下方展开，不再需要切到经典设置页 -->
+    <div class="strip-settings" id="strip-settings" hidden><div class="strip-drawer-head"><b>设置</b><span id="strip-settings-view"></span></div><div class="strip-settings-body" id="strip-settings-body"></div></div>
+    <!-- v1.3.7：横条下方的生成结果区已去掉；结果图改在顶部 #strip-gallery 显示 -->
+  </div>
+
+
+
+  <!-- v0.8.64：全局顶部常驻区——品牌 + 后端地址 + 功能标签卡；任意页可直接切换，不用回主页 -->
+  <header class="top-dock">
+    <div class="brand-row"><div class="brand-logo"></div><h1>帅虎AIGC</h1><span id="app-version" class="brand-version">…</span><span id="connection" class="dot" title="本地服务状态"></span></div>
+    <p class="status-line">状态：<span id="home-status">检查中…</span></p>
+    <div class="api-box top-api-box" id="top-api-box">
+      <div class="api-head"><b>后端地址</b><span class="api-now" id="api-current">—</span></div>
+      <input id="api-base" class="input-num" type="text" placeholder="http://127.0.0.1:8177" autocomplete="off" spellcheck="false" aria-label="后端地址">
+      <div class="btn-row top-api-btns"><button id="api-save" class="btn primary top-api-save">保存</button><button id="api-clear" class="btn top-api-ico" title="恢复本机" aria-label="恢复本机"><img class="ui-ico" src="icons/ui-api-restore-16.png" width="16" height="16" alt=""></button><button id="api-test" class="btn top-api-ico" title="测试连接" aria-label="测试连接"><img class="ui-ico" src="icons/ui-api-test-16.png" width="16" height="16" alt=""></button></div>
+      <p class="api-status" id="api-status">读取中…</p>
+    </div>
+    <nav class="top-tabs" aria-label="功能切换">
+      <div class="tab-group" data-tab-group="root">
+        <div class="group-card" data-tab-group-go="local" role="button" tabindex="0" title="本地模型：移除背景/换装/文生图/高清放大/MOSS洗图/精修衣服/融图/Qwen全能编辑（本机 8191 ComfyUI）" aria-label="本地模型"><b>本地模型</b><span class="group-sub">13 个功能 · 本机 ComfyUI</span></div>
+        <div class="group-card" data-tab-group-go="cloud" role="button" tabindex="0" title="云端API：API编辑（新）（云端闭源模型）" aria-label="云端API"><b>云端API</b><span class="group-sub">API编辑（新） · 云端模型</span></div>
+      </div>
+      <div class="tab-group" data-tab-group="local" style="display:none">
+        <div class="group-back" data-tab-group-go="root" role="button" tabindex="0" title="返回分组选择" aria-label="返回分组选择">← 分组</div>
+        <div class="top-tab v0-tag-new" data-view="removebg"><div class="tool-icon ic-removebg"></div><b>移除背景</b></div>
+        <div class="top-tab v0-tag-new" data-view="huanzhuang"><div class="tool-icon ic-locedit"></div><b>换装</b></div>
+        <div class="top-tab" data-view="generate"><div class="tool-icon ic-generate"></div><b>文生图</b></div>
+        <div class="top-tab" data-view="upscale"><div class="tool-icon ic-upscale"></div><b>高清放大</b></div>
+        <!-- v1.8.75：H3 高清修复 12K直出 -->
+        <div class="top-tab v0-tag-new" data-view="h3restore"><div class="tool-icon ic-upscale"></div><b>H3 高清修复</b></div>
+        <div class="top-tab v0-tag-new" data-view="aiupscale"><div class="tool-icon ic-upscale"></div><b>图像放大</b></div>
+        <div class="top-tab v0-tag-new" data-view="colorrestore"><div class="tool-icon ic-match_color"></div><b>颜色恢复</b></div>
+        <div class="top-tab v0-tag-new" data-view="mossxitu"><div class="tool-icon ic-locedit"></div><b>MOSS洗图</b></div>
+        <div class="top-tab v0-tag-new" data-view="yifu"><div class="tool-icon ic-locedit"></div><b>精修衣服</b></div>
+        <div class="top-tab v0-tag-new" data-view="ronghe"><div class="tool-icon ic-locedit"></div><b>融图</b></div>
+        <div class="top-tab v0-tag-new" data-view="qwenall"><div class="tool-icon ic-locedit"></div><b>Qwen全能</b></div>
+      </div>
+      <div class="tab-group" data-tab-group="cloud" style="display:none">
+        <div class="group-back" data-tab-group-go="root" role="button" tabindex="0" title="返回分组选择" aria-label="返回分组选择">← 分组</div>
+        <div class="top-tab v0-tag-new" data-view="apiedit2"><div class="tool-icon ic-edit"></div><b>API编辑新</b></div>
+        <div class="top-tab v0-tag-new" data-view="apigen"><div class="tool-icon ic-edit"></div><b>API编辑通用</b></div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ══ 首页：功能入口（排版规格对照 OpenLayer：品牌头/状态行/分组标签/工具行/页脚） ══ -->
+
+
+
+  <section class="view" id="view-home">
+
+
+
+
+
+
+
+
+
+
+    <!-- 更新横幅（首页第一栏，替代弹窗：UXP fixed 定位不可靠；常驻显眼促升级） -->
+
+
+
+    <section class="update-banner" id="update-banner" hidden>
+
+
+
+      <div class="ub-title">发现新版本 <b id="ub-versions">—</b></div>
+
+
+
+      <div class="ub-actions"><button id="update-upgrade" class="btn primary">立即升级</button><button id="update-later" class="btn">稍后提醒</button></div>
+
+
+
+      <ul class="ub-changelog" id="ub-changelog"></ul>
+
+
+
+      <div class="ub-url">下载页：<span id="ub-url">—</span></div>
+
+
+
+      <div id="ub-resources"></div>
+
+
+
+    </section>
+
+
+
+    <p class="hint">上方标签卡可随时切换到任意功能；设置请点右下角「设置」。</p>
+
+    <p class="update-mini" id="update-mini" hidden>有新版本 v<span id="update-mini-version"></span>（已设稍后提醒，今天不再自动提示）　<button id="update-mini-show" class="text-button">查看更新</button></p>
+
+
+
+  </section>
+
+
+
+
+
+
+
+  <!-- ══ 功能页：移除背景（已验收，逻辑不变） ══ -->
+
+
+
+  <section class="view" id="view-removebg" hidden>
+
+
+
+    <header class="view-header"><div class="back-btn" data-view="home" role="button" tabindex="0" title="返回首页" aria-label="返回首页"><img class="ui-ico" data-icon="ui-back" src="icons/ui-back-16.png" width="16" height="16" alt=""><span>返回</span></div><h2>移除背景</h2></header>
+
+
+
+      <div class="run-block-slot" data-run-title="任务进度"></div>
+
+
+
+    <div class="view-body">
+
+
+
+      <p class="hint">无选区＝当前图层整图 · 有选区＝选区部分 · 透明区域自动合成白底 · 直接执行无需采集</p>
+
+
+
+      <!-- v1.9.1：两种移除都输出「原图层副本 + 可编辑像素蒙版」 -->
+      <div class="feature-switch rmbg-mode-switch" id="rmbg-mode-switch" role="group" aria-label="移除背景模式">
+        <button type="button" id="rmbg-fast" class="mode-btn" aria-pressed="true" title="极速移除：BEN3 快速抠图，直接写可编辑像素蒙版">极速移除</button>
+        <button type="button" id="rmbg-detailed" class="mode-btn" aria-pressed="false" title="精致移除：Qwen 精细抠图，同样写可编辑像素蒙版（更慢，边缘更稳）">精致移除</button>
+      </div>
+      <div id="rmbg-settings">
+
+
+
+      <div class="field"><label for="rmbg-quality">采样长边上限</label><select id="rmbg-quality" class="select"><option value="1024">1024</option><option value="1536">1536</option><option value="2048" selected>2048</option><option value="2560">2560</option></select></div>
+
+
+
+      <div class="field"><label for="rmbg-subject">保留主体 <b>可选</b></label><textarea id="rmbg-subject" class="prompt-box subject-box" rows="3" maxlength="400" placeholder="留空则自动移除全部背景；可填写要保留的主体，如：画面中所有人物"></textarea></div>
+      </div>
+      <!-- v1.9.0：极速移除的操作提示（featurePanels 会写入 split-status 风格提示） -->
+      <p class="hint" id="rmbg-fast-hint" hidden>极速移除：选一个可见像素图层 → 点「移除背景」→ 自动生成原尺寸副本 + 可编辑像素蒙版（BEN3，秒级）。</p>
+
+
+
+      <section class="variants" id="removebg-variants" hidden><div class="variants-head"><b>生成结果 <span id="removebg-variant-count">0</span></b><span>点缩略图回贴 Photoshop</span></div><div class="variant-grid" id="removebg-variant-grid"></div><p class="variant-tip">结果留在这里，可随时点缩略图切回原文档回贴。</p><div class="variant-reset icon-only" id="removebg-variant-clear" title="清空候选" aria-label="清空候选" role="button"><img class="ui-ico clear-variants" data-icon="ui-clear_variants" src="icons/ui-clear_variants-16.png" width="16" height="16" alt=""></div></section>
+
+
+
+      <button id="remove-bg" class="btn primary run-bottom" data-run="removebg"><img class="ui-ico start" data-icon="ui-start" src="icons/ui-start-16.png" width="16" height="16" alt="">移除背景</button>
+
+
+
+    </div>
+
+
+
+  </section>
+
+
+
+  <!-- ══ v1.9.0 功能页：图像拆层（搬自早期整合包 0.4.3 版 · featurePanels.js 接管） ══ -->
+  <section class="view" id="view-layersplit" hidden>
+    <header class="view-header"><div class="back-btn" data-view="home" role="button" tabindex="0" title="返回首页" aria-label="返回首页"><img class="ui-ico" data-icon="ui-back" src="icons/ui-back-16.png" width="16" height="16" alt=""><span>返回</span></div><h2>图像拆层</h2></header>
+    <div class="view-body">
+      <div class="split-mode-row" role="group" aria-label="拆层方式">
+        <button type="button" id="split-mode-bbox" class="btn split-mode selected" aria-pressed="true">画框版</button>
+        <button type="button" id="split-mode-text" class="btn split-mode" aria-pressed="false">文字版</button>
+      </div>
+      <button type="button" id="split-capture" class="btn">采集当前画面</button>
+      <div id="split-surface" class="split-surface" hidden>
+        <div id="split-preview" class="split-preview">
+          <img id="split-image" class="split-image" alt="当前画面" draggable="false">
+          <div id="split-overlay" class="split-overlay"></div>
+          <div id="split-draft" class="split-rect split-drag-draft" hidden></div>
+        </div>
+      </div>
+      <div id="split-box-actions" class="split-actions" hidden>
+        <button type="button" id="split-enlarge" class="btn split-edit-action" hidden>放大画框</button>
+        <button type="button" id="split-box-clear" class="btn split-edit-action">清除</button>
+        <button type="button" id="split-box-undo" class="btn split-edit-action">撤销</button>
+        <button type="button" id="split-box-redraw" class="btn split-edit-action" aria-pressed="false">重画选中框</button>
+      </div>
+      <dialog id="split-draw-dialog" class="split-draw-dialog">
+        <div class="split-draw-body">
+          <div id="split-draw-surface" class="split-surface">
+            <div id="split-draw-preview" class="split-preview">
+              <img id="split-draw-image" class="split-image" alt="当前画面" draggable="false">
+              <div id="split-draw-overlay" class="split-overlay"></div>
+              <div id="split-draw-draft" class="split-rect split-drag-draft" hidden></div>
+            </div>
+          </div>
+          <aside class="split-draw-aside">
+            <div class="split-actions"><button type="button" id="split-draw-clear" class="btn split-edit-action">清除</button>
+            <button type="button" id="split-draw-undo" class="btn split-edit-action">撤销</button>
+            <button type="button" id="split-draw-redraw" class="btn split-edit-action" aria-pressed="false">重画选中框</button></div>
+            <p class="split-help">每框一行，回车到下一框。</p>
+            <div id="split-draw-notes" class="split-box-notes" hidden></div>
+          </aside>
+          <footer><button type="button" id="split-draw-done" class="btn primary">完成画框</button></footer>
+        </div>
+      </dialog>
+      <p class="split-help" id="split-box-help">每框一行，回车到下一框。</p>
+      <div id="split-box-notes" class="split-box-notes" hidden></div>
+      <div id="split-text-field" class="field" hidden>
+        <label for="split-text">每行描述一个前景（从前到后）</label>
+        <textarea id="split-text" class="prompt-box" rows="4" maxlength="1800" placeholder="例如：第一行写人物，第二行写桌面道具"></textarea>
+        <label for="split-background">背景描述（选填）</label>
+        <input type="text" id="split-background" class="prompt-box" maxlength="160" placeholder="留空则保留其余背景">
+      </div>
+      <button type="button" id="split-run" class="btn primary">开始拆层</button>
+      <section class="split-result">
+        <p id="split-state" class="log-line" aria-live="polite" hidden></p>
+        <div id="split-progress" class="split-progress" hidden>
+          <div id="split-progress-track" class="split-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="split-progress-fill"></i></div>
+          <small id="split-progress-value" aria-hidden="true"></small>
+        </div>
+        <div id="split-result-card" class="split-result-card" hidden>
+          <div id="split-result-images" class="split-result-images" aria-hidden="true"></div>
+          <div class="split-result-label">
+            <button type="button" id="split-result-open" class="btn split-result-open">打开分层文档</button>
+            <small id="split-result-meta"></small>
+            <small id="split-result-source" class="split-help"></small>
+            <small id="split-result-warning" role="status" hidden></small>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+
+
+
+
+
+
+  <!-- ══ 功能页：局部编辑（选区遮罩 + 提示词重绘） ══ -->
+
+
+
+  <!-- 2026-12-28：重绘/移除(locedit)、移除(removeobject)两 section 已移除；指令改图 view-edit 为 Qwen全能等别名区共用页，保留 -->
+  <section class="view" id="view-edit" hidden>
+
+
+
+    <header class="view-header"><div class="back-btn" data-view="home" role="button" tabindex="0" title="返回首页" aria-label="返回首页"><img class="ui-ico" data-icon="ui-back" src="icons/ui-back-16.png" width="16" height="16" alt=""><span>返回</span></div><h2>图像编辑</h2></header>
+
+
+
+      <div class="run-block-slot" data-run-title="任务进度"></div>
+
+
+
+    <div class="view-body">
+
+
+
+      <!-- v0.8.81：API 图像编辑专属「模型」入口按钮；MOSS 洗图反推提示条 -->
+      <div class="api-model-row" id="api-model-row" hidden>
+        <div class="param-picker" data-param-picker="model">
+          <div class="param-btn api-model-btn" data-param-toggle="model" role="button" tabindex="0" title="生图模型：点开选择本次用哪个模型（API 图像编辑）" aria-label="生图模型"><img class="ui-ico" data-icon="ui-match_color" data-icon-size="20" src="icons/ui-match_color-20.png" width="20" height="20" alt=""><span data-api-model-num>Banana 2.1 · 4K</span></div>
+          <div class="param-pop api-model-pop" data-param-pop="model" hidden>
+            <div class="param-title">生图模型 · 本次运行生效</div>
+            <div class="api-model-list">
+              <div class="param-opt" data-model="nano-banana-pro-4k" role="option">Banana Pro 4K<span class="param-check"></span></div>
+              <div class="param-opt" data-model="nano-banana-2-2k" role="option">Banana 2 · 2K<span class="param-check"></span></div>
+              <div class="param-opt" data-model="nano-banana-2-4k" role="option">Banana 2 · 4K<span class="param-check"></span></div>
+              <div class="param-opt on" data-model="nano-banana-2.1-4k" role="option">Banana 2.1 · 4K<span class="param-check">✓</span></div>
+              <div class="param-opt" data-model="nano-banana-2.1-2k" role="option">Banana 2.1 · 2K<span class="param-check"></span></div>
+              <div class="param-opt" data-model="gpt-image-2.5-flare" role="option">GPT 2.5 Flare<span class="param-check"></span></div>
+              <div class="param-opt" data-model="gpt-image-2.5-sunburst" role="option">GPT 2.5 Sunburst<span class="param-check"></span></div>
+              <div class="param-opt" data-model="gpt-image-2.5-flare-原生官流" role="option">GPT 2.5 Flare 官流<span class="param-check"></span></div>
+              <div class="param-opt" data-model="gpt-image-2.5-sunburst-原生官流" role="option">GPT 2.5 Sunburst 官流<span class="param-check"></span></div>
+            </div>
+          </div>
+        </div>
+        <!-- v1.8.25：结果蒙版羽化 —— 贴回按你框的选区形状生成蒙版，边缘默认 5px 过渡（v1.9.24 起默认 5px） -->
+        <div class="param-picker api-feather-picker" data-param-picker="maskfeather">
+          <div class="param-btn api-feather-btn" data-param-toggle="maskfeather" role="button" tabindex="0" title="结果蒙版羽化 / 自动融合：贴回时按选区形状生成蒙版，并按这里的像素做软边（默认开 · 5px）" aria-label="结果蒙版羽化"><span>羽化</span><b data-mask-feather-num>5 px</b></div>
+          <div class="param-pop api-feather-pop" data-param-pop="maskfeather" hidden>
+            <div class="param-title">结果蒙版羽化 · 按选区形状</div>
+            <div class="api-model-list">
+              <div class="param-opt on" data-mfeather="5" role="option">5 像素（默认 · 推荐）<span class="param-check">✓</span></div>
+              <div class="param-opt" data-mfeather="3" role="option">3 像素<span class="param-check"></span></div>
+              <div class="param-opt" data-mfeather="2" role="option">2 像素<span class="param-check"></span></div>
+              <div class="param-opt" data-mfeather="1" role="option">1 像素<span class="param-check"></span></div>
+              <div class="param-opt" data-mfeather="8" role="option">8 像素（更柔）<span class="param-check"></span></div>
+              <div class="param-opt" data-mfeather="0" role="option">关闭（硬边）<span class="param-check"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="moss-xitu-tip" id="moss-xitu-tip" hidden>自动反推 · 提示词可留空</div>
+
+
+
+      <div class="btn-row"><div id="edit-capture-layer" class="btn half icon-only" title="采集当前图层（有选区时只采集选区）" aria-label="采集当前图层（有选区时只采集选区）" role="button"><img class="ui-ico capture-layer" data-icon="ui-capture_layer" src="icons/ui-capture_layer-16.png" width="16" height="16" alt=""></div><div id="edit-capture-canvas" class="btn half icon-only" title="采集整张画布" aria-label="采集整张画布" role="button"><img class="ui-ico capture-canvas" data-icon="ui-capture_canvas" src="icons/ui-capture_canvas-16.png" width="16" height="16" alt=""></div><div id="edit-local-upload" class="btn half local-upload icon-only" title="本地图像：从电脑选一张图片加入图位" aria-label="本地图像：从电脑选一张图片加入图位" role="button"><img class="ui-ico local-image" data-icon="ui-local_image" src="icons/ui-local_image-16.png" width="16" height="16" alt=""></div></div>
+
+
+
+      <input type="file" id="edit-file-input" accept="image/*" hidden>
+
+
+
+      <div class="slot-grid" id="edit-slots"></div>
+
+
+
+      <div class="slot-tools"><div class="btn-mini danger icon-only" id="edit-slots-clear" title="清空全部图片" aria-label="清空全部图片" role="button"><img class="ui-ico clear-all" data-icon="ui-clear_all" src="icons/ui-clear_all-16.png" width="16" height="16" alt=""></div><div class="btn-mini icon-only" id="edit-slots-clear-refs" title="只清空参考图" aria-label="只清空参考图" role="button"><img class="ui-ico clear-ref" data-icon="ui-clear_ref" src="icons/ui-clear_ref-16.png" width="16" height="16" alt=""></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <span class="slot-count" id="edit-slot-count">0 / 6</span></div>
+
+
+
+      <section class="variants" id="edit-variants" hidden><div class="variants-head"><b>生成结果 <span id="edit-variant-count">0</span></b><span>点缩略图回贴 Photoshop</span></div><div class="variant-grid" id="edit-variant-grid"></div><p class="variant-tip">生成完的结果留在这里，随时点缩略图贴回原文档（会按记录的文档自动切回，不用你手动找）。</p><div class="variant-reset icon-only" id="edit-variant-clear" title="清空候选" aria-label="清空候选" role="button"><img class="ui-ico clear-variants" data-icon="ui-clear_variants" src="icons/ui-clear_variants-16.png" width="16" height="16" alt=""></div></section>
+
+
+
+      <div class="field"><div class="field-label-row"><label for="edit-prompt">提示词<span class="label-dots"><i class="d1"></i><i class="d2"></i><i class="d3"></i></span></label><div class="btn-mini icon-only enhance-prompt" id="edit-enhance" role="button" tabindex="0" title="提示词增强：先写一两句短词，点此按钮由本地 AI 扩写成完整提示词并回填输入框；确认后再点开始生成。" aria-label="提示词增强"><img class="ui-ico enhance-prompt" data-icon="ui-enhance_prompt" data-icon-size="16" src="icons/ui-enhance_prompt-16.png" width="16" height="16" alt=""></div><div class="prompt-head-actions"><div class="btn-mini icon-only lex-edit" data-lex-edit="edit-prompt" title="编辑词库：开启后词条可 ✎ 改名字/分类/正文、× 删除" aria-label="编辑词库" role="button"><img class="ui-ico lex-edit" data-icon="ui-lex_edit" src="icons/ui-lex_edit-16.png" width="16" height="16" alt=""></div><div class="btn-mini icon-only accent" data-save-prompt="edit-prompt" title="储存词：把当前提示词存为新词条" aria-label="储存词" role="button"><img class="ui-ico save-word" data-icon="ui-save_word" src="icons/ui-save_word-16.png" width="16" height="16" alt=""></div></div></div><div class="locedit-prefix-bar" id="yifu-prefix-bar" hidden><div class="btn-mini icon-only prefix-toggle" id="yifu-prefix-enabled" role="button" tabindex="0" aria-pressed="true" title="精修衣服默认词已开启：自动加在输入词前面 · 点一下关闭" aria-label="精修衣服默认词开关"><img class="ui-ico" data-icon="ui-default_word" src="icons/ui-default_word-16.png" width="16" height="16" alt=""></div><div class="locedit-prefix-chip" id="yifu-prefix-edit" role="button" tabindex="0" title="精修衣服默认词 · 点开可改（与重绘区默认词各自独立）" aria-label="精修衣服默认词设置"><img class="ui-ico" data-icon="ui-default_word" src="icons/ui-default_word-16.png" width="16" height="16" alt=""><span id="yifu-prefix-chip-text">衣服精修默认词</span></div></div><div class="locedit-prefix-editor" id="yifu-prefix-editor" hidden><span class="locedit-prefix-editor-label">精修衣服默认词</span><div class="locedit-prefix-value" id="yifu-prefix-value" title="当前默认词"></div><input class="input-num" id="yifu-prefix-input" type="text" maxlength="600" value="" aria-label="精修衣服默认词" autocomplete="off"><button type="button" class="btn-mini accent" id="yifu-prefix-save">保存</button><button type="button" class="btn-mini" id="yifu-prefix-cancel">取消</button><button type="button" class="btn-mini" id="yifu-prefix-reset">恢复默认</button></div><textarea id="edit-prompt" class="prompt-box" maxlength="4000" placeholder="描述要如何编辑图片1，可用图片2–6 作参考…"></textarea><div class="prompt-cats-line"><div class="prompt-cats" data-cats-for="edit-prompt"></div><div class="btn-mini icon-only prompt-restore" data-restore-prompt="edit-prompt" role="button" tabindex="0" title="恢复增强前的原始提示词（点魔法棒增强后可点这里还原）" aria-label="恢复原词" hidden><img class="ui-ico" data-icon="ui-api-restore" src="icons/ui-api-restore-16.png" width="16" height="16" alt=""></div></div><div class="prompt-chips" data-chips-for="edit-prompt"></div><div class="prompt-name-box" data-name-for="edit-prompt" hidden><div class="name-head"><b>给这段提示词起个名字</b><button type="button" class="btn-mini" data-name-cancel="edit-prompt">取消</button></div><input class="input-num" type="text" data-name-input="edit-prompt" maxlength="24" placeholder="例如：婚纱质感增强 / 换草坪背景" autocomplete="off"><select class="select cat-select" data-name-cat="edit-prompt" aria-label="词库分类"><option value="人像">人像</option><option value="场景">场景</option><option value="服饰">服饰</option><option value="双图编辑">双图编辑</option></select><div class="name-actions"><button type="button" class="btn-mini accent" data-name-save="edit-prompt">保存这个词</button></div><p class="name-tip" data-name-tip="edit-prompt">起个短名字，之后点标签就能填入整段提示词。</p></div><p class="saved-hint" data-saved-hint="edit-prompt">四页共用一个词库。点标签填入；删词先点「编辑词库」再点 ×。</p></div>
+
+
+
+      <button id="edit-run" class="btn primary run-bottom" data-run="qwenall"><!-- 2026-12-28：指令改图入口已移除，此共用页开始键改绑 qwenall handler(runEdit)，实际工作流由 activeWorkflowOverride 决定 --><img class="ui-ico start" data-icon="ui-start" src="icons/ui-start-16.png" width="16" height="16" alt="">开始生成</button>
+
+
+
+      <p class="hint">先采集图片1（主图，有选区时只采集选区），可选采集图片2–6 作参考；不想要的点「清空全部/只清空参考图」或每张右上角 × 移除。宽高比「原始比例」按主图位置智能对象回传，其他比例在新文档打开，原图层保留。「本次提示词润色」是内置开关，勾上先扩写提示词再生成，不勾按原文直出。</p>
+
+
+
+
+    </div>
+
+
+
+  </section>
+
+
+
+
+
+
+
+  <!-- ══ 功能页：文字生图（文生图） ══ -->
+
+
+
+  <section class="view" id="view-generate" hidden>
+
+
+
+    <header class="view-header"><div class="back-btn" data-view="home" role="button" tabindex="0" title="返回首页" aria-label="返回首页"><img class="ui-ico" data-icon="ui-back" src="icons/ui-back-16.png" width="16" height="16" alt=""><span>返回</span></div><h2>文字生图</h2></header>
+
+
+
+      <div class="run-block-slot" data-run-title="任务进度"></div>
+
+
+
+    <div class="view-body">
+
+
+
+      <div class="field"><div class="field-label-row"><label for="gen-prompt">提示词<span class="label-dots"><i class="d1"></i><i class="d2"></i><i class="d3"></i></span></label><button type="button" class="btn-mini accent enhance-prompt" id="gen-enhance" title="文生图提示词增强：先写一两句短词，点此按钮由千问提示词优化工作流（纯文本，不需要 PS 主图）扩写成完整提示词并回填输入框；API 与开关在「设置 → 文生图提示词增强」">提示词增强</button><div class="prompt-head-actions"><div class="btn-mini icon-only lex-edit" data-lex-edit="gen-prompt" title="编辑词库：开启后词条可 ✎ 改名字/分类/正文、× 删除" aria-label="编辑词库" role="button"><img class="ui-ico lex-edit" data-icon="ui-lex_edit" src="icons/ui-lex_edit-16.png" width="16" height="16" alt=""></div><div class="btn-mini icon-only accent" data-save-prompt="gen-prompt" title="储存词：把当前提示词存为新词条" aria-label="储存词" role="button"><img class="ui-ico save-word" data-icon="ui-save_word" src="icons/ui-save_word-16.png" width="16" height="16" alt=""></div></div></div><textarea id="gen-prompt" class="prompt-box" maxlength="4000" placeholder="描述想生成的画面…"></textarea><div class="prompt-cats-line"><div class="prompt-cats" data-cats-for="gen-prompt"></div><div class="btn-mini icon-only prompt-restore" data-restore-prompt="gen-prompt" role="button" tabindex="0" title="恢复增强前的原始提示词（点魔法棒增强后可点这里还原）" aria-label="恢复原词" hidden><img class="ui-ico" data-icon="ui-api-restore" src="icons/ui-api-restore-16.png" width="16" height="16" alt=""></div></div><div class="prompt-chips" data-chips-for="gen-prompt"></div><div class="prompt-name-box" data-name-for="gen-prompt" hidden><div class="name-head"><b>给这段提示词起个名字</b><button type="button" class="btn-mini" data-name-cancel="gen-prompt">取消</button></div><input class="input-num" type="text" data-name-input="gen-prompt" maxlength="24" placeholder="例如：日照金山 / 室内主纱" autocomplete="off"><select class="select cat-select" data-name-cat="gen-prompt" aria-label="词库分类"><option value="人像">人像</option><option value="场景">场景</option><option value="服饰">服饰</option><option value="双图编辑">双图编辑</option></select><div class="name-actions"><button type="button" class="btn-mini accent" data-name-save="gen-prompt">保存这个词</button></div><p class="name-tip" data-name-tip="gen-prompt">起个短名字，之后点标签就能填入整段提示词。</p></div><p class="saved-hint" data-saved-hint="gen-prompt">四页共用一个词库。点标签填入；删词先点「编辑词库」再点 ×。</p></div>
+
+
+
+      <!-- v1.9.121：文生图 · 图像反推开关 + 参考图（开启后用参考图反推提示词再生成；提示词可留空=纯反推，有词=参考图+词） -->
+      <div class="t2i-reverse-box" id="gen-reverse-box">
+        <div class="field-label-row"><label><span class="role-tag green">参考图</span>图像反推 / 图生图参考</label><button type="button" class="btn-mini" id="gen-reverse-toggle-btn" aria-pressed="false" title="图像反推开关：开启后点开始生成会自动采集当前 PS 文档（有选区用选区）作为主图，交给千问提示词优化节点反推 / 图生图增强，提示词可留空">图像反推：关</button></div>
+        <div class="source-row"><div class="btn-row t2i-ref-btns"><button type="button" class="btn-mini" id="gen-ref-layer" title="采集 PS 当前图层作为参考图（有选区按选区）">参考图 · 当前图层</button><button type="button" class="btn-mini" id="gen-ref-canvas" title="采集 PS 整张画布作为参考图">参考图 · 整张画布</button><button type="button" class="btn-mini" id="gen-ref-upload" title="从电脑选一张图片作为参考图">本地选图</button><button type="button" class="btn-mini danger" id="gen-ref-clear" title="清除参考图">清除</button></div><span class="slot-count source-info" id="gen-ref-info">未采集参考图</span></div>
+        <div class="slot-grid" id="gen-ref-slot"></div>
+        <label class="t2i-reverse-check"><input type="checkbox" id="gen-reverse-toggle"><span id="gen-reverse-state">关：普通文生图</span></label>
+      </div>
+
+      <button id="generate" class="btn primary run-bottom" data-run="generate"><img class="ui-ico start" data-icon="ui-start" src="icons/ui-start-16.png" width="16" height="16" alt="">开始生成</button>
+
+
+
+      <p class="hint">提示词增强（按钮带文字）：点「提示词增强」由千问提示词优化工作流把短词扩写成完整描述并回填，不需要 PS 主图；API 与开关在「设置 → 文生图提示词增强」。图像反推：先点「参考图」采集当前图层 / 整张画布 / 本地选图，打开「图像反推」后点开始生成——提示词留空＝只按参考图反推画面描述再生成；有提示词＝参考图＋提示词一起增强。每张结果自动打开为一个独立新文档。</p>
+
+
+
+      <section class="variants" id="generate-variants" hidden><div class="variants-head"><b>生成结果 <span id="generate-variant-count">0</span></b><span>点缩略图可重新打开 / 贴回</span></div><div class="variant-grid" id="generate-variant-grid"></div><p class="variant-tip">生成结果留在这里，关掉新文档后还能点缩略图重新贴回。</p><div class="variant-reset icon-only" id="generate-variant-clear" title="清空候选" aria-label="清空候选" role="button"><img class="ui-ico clear-variants" data-icon="ui-clear_variants" src="icons/ui-clear_variants-16.png" width="16" height="16" alt=""></div></section>
+
+
+
+    </div>
+
+
+
+  </section>
+
+
+
+
+
+
+
+  <!-- ══ 功能页：扩展图像（完整工作流 · 四方向百分比外补画板 · 与你SDPPP一致） ══ -->
+
+
+
+  <section class="view" id="view-expand" hidden>
+
+
+
+    <header class="view-header"><div class="back-btn" data-view="home" role="button" tabindex="0" title="返回首页" aria-label="返回首页"><img class="ui-ico" data-icon="ui-back" src="icons/ui-back-16.png" width="16" height="16" alt=""><span>返回</span></div><h2>扩展图像</h2></header>
+
+
+
+      <div class="run-block-slot" data-run-title="任务进度"></div>
+
+
+
+    <div class="view-body">
+
+
+
+      <p class="hint">和 SDPPP 一样的选区扩展：先在 Photoshop「图像 → 画布大小」把画布拉大，再用选区框住新增的空白区域，点开始即可。AI 只补这块空白，画布尺寸不变、选区外原图像素零改动。</p>
+
+
+
+      <div class="field"><div class="field-label-row"><label for="expand-prompt">扩展提示词（可留空）<span class="label-dots"><i class="d1"></i><i class="d2"></i><i class="d3"></i></span></label><div class="prompt-head-actions"><div class="btn-mini icon-only lex-edit" data-lex-edit="expand-prompt" title="编辑词库：开启后词条可 ✎ 改名字/分类/正文、× 删除" aria-label="编辑词库" role="button"><img class="ui-ico lex-edit" data-icon="ui-lex_edit" src="icons/ui-lex_edit-16.png" width="16" height="16" alt=""></div><div class="btn-mini icon-only accent" data-save-prompt="expand-prompt" title="储存词：把当前提示词存为新词条" aria-label="储存词" role="button"><img class="ui-ico save-word" data-icon="ui-save_word" src="icons/ui-save_word-16.png" width="16" height="16" alt=""></div></div></div><textarea id="expand-prompt" class="prompt-box" maxlength="4000" placeholder="可留空。描述要延展出去的内容，例如：自然延续草地与天空、无痕衔接"></textarea><div class="prompt-cats" data-cats-for="expand-prompt"></div><div class="prompt-chips" data-chips-for="expand-prompt"></div><div class="prompt-name-box" data-name-for="expand-prompt" hidden><div class="name-head"><b>给这段提示词起个名字</b><button type="button" class="btn-mini" data-name-cancel="expand-prompt">取消</button></div><input class="input-num" type="text" data-name-input="expand-prompt" maxlength="24" placeholder="例如：草地延续 / 天空无痕衔接" autocomplete="off"><select class="select cat-select" data-name-cat="expand-prompt" aria-label="词库分类"><option value="人像">人像</option><option value="场景">场景</option><option value="服饰">服饰</option><option value="双图编辑">双图编辑</option></select><div class="name-actions"><button type="button" class="btn-mini accent" data-name-save="expand-prompt">保存这个词</button></div><p class="name-tip" data-name-tip="expand-prompt">起个短名字，之后点标签就能填入整段提示词。</p></div><p class="saved-hint" data-saved-hint="expand-prompt">四页共用一个词库。点标签填入；删词先点「编辑词库」再点 ×。</p></div>
+
+
+
+      <button id="expand-run" class="btn primary run-bottom" data-run="expand"><img class="ui-ico start" data-icon="ui-start" src="icons/ui-start-16.png" width="16" height="16" alt="">开始生成</button>
+
+
+
+      <p class="hint">步骤：① 图像→画布大小，把画布往要扩的方向拉大；② 用矩形/套索选区框住新增的空白（可羽化 4~5px）；③ 点上面按钮。带蒙版贴回、画布不缩小；高画质扩图链路（扩图 LoRA + 3072 生成长边），草地等细纹理更接近原图。留空提示词也能扩，首次运行会更慢一些。</p>
+
+
+
+      <section class="variants" id="expand-variants" hidden><div class="variants-head"><b>生成结果 <span id="expand-variant-count">0</span></b><span>点缩略图回贴 Photoshop</span></div><div class="variant-grid" id="expand-variant-grid"></div><p class="variant-tip">结果留在这里，可随时点缩略图切回原文档回贴。</p><div class="variant-reset icon-only" id="expand-variant-clear" title="清空候选" aria-label="清空候选" role="button"><img class="ui-ico clear-variants" data-icon="ui-clear_variants" src="icons/ui-clear_variants-16.png" width="16" height="16" alt=""></div></section>
+
+
+
+    </div>
+
+
+
+  </section>
+
+
+
+
+
+
+
+  <!-- ══ 功能页：放大@SEEDVR2（整图高清放大 · 项目专属 8191 工作流） ══ -->
+
+
+
+  <section class="view" id="view-upscale" hidden>
+
+
+
+    <header class="view-header"><div class="back-btn" data-view="home" role="button" tabindex="0" title="返回首页" aria-label="返回首页"><img class="ui-ico" data-icon="ui-back" src="icons/ui-back-16.png" width="16" height="16" alt=""><span>返回</span></div><h2>放大@SEEDVR2</h2></header>
+
+
+
+      <div class="run-block-slot" data-run-title="任务进度"></div>
+
+
+
+    <div class="view-body">
+
+
+
+      <p class="hint" id="upscale-hint">SEEDVR2 高清放大：整图放大，不走选区。支持 2/3/4 倍，放大后自动做颜色校正，细节比普通插值清晰很多。模型随软件自带，不依赖主 ComfyUI。</p>
+
+      <p class="hint" id="h3-hint" style="display:none">H3 高清修复：MiniMax H3 分块再生成，直接指定<b>输出长边</b>（4K/6K/8K/10K/12K），逐块对齐+羽化接缝，细节重绘不糊。显存紧张就把<b>分块尺寸</b>调小；<b>颜色匹配</b>选「无」最忠实原色。</p>
+
+
+
+      <div class="source-row">
+
+
+
+        <div class="btn-row"><div id="upscale-capture-layer" class="btn half icon-only" title="采集当前图层用于高清放大" aria-label="采集当前图层用于高清放大" role="button"><img class="ui-ico capture-layer" data-icon="ui-capture_layer" src="icons/ui-capture_layer-24.png" width="24" height="24" data-icon-size="24" alt=""></div><div id="upscale-capture-canvas" class="btn half icon-only" title="采集整张画布用于高清放大" aria-label="采集整张画布用于高清放大" role="button"><img class="ui-ico capture-canvas" data-icon="ui-capture_canvas" src="icons/ui-capture_canvas-24.png" width="24" height="24" data-icon-size="24" alt=""></div><div id="upscale-local-upload" class="btn half local-upload icon-only" title="本地图像：从电脑选一张图片放大" aria-label="本地图像：从电脑选一张图片放大" role="button"><img class="ui-ico local-image" data-icon="ui-local_image" src="icons/ui-local_image-24.png" width="24" height="24" data-icon-size="24" alt=""></div></div>
+
+
+
+        <span class="slot-count source-info" id="upscale-source-info">未采集图片</span>
+
+
+
+      </div>
+
+
+
+      <input type="file" id="upscale-file-input" accept="image/*" hidden>
+
+
+
+      <div class="slot-grid" id="upscale-source"></div>
+
+
+
+      <div class="field" id="upscale-scale-field"><label>放大倍数</label><div class="seg-btns" id="upscale-scale-btns" role="group" aria-label="放大倍数"><div class="seg-btn on" data-scale="2" role="button" tabindex="0" aria-pressed="true">2 倍</div><div class="seg-btn" data-scale="3" role="button" tabindex="0" aria-pressed="false">3 倍</div><div class="seg-btn" data-scale="4" role="button" tabindex="0" aria-pressed="false">4 倍</div></div></div>
+
+      <!-- v1.8.81：H3 高清修复专属参数（只在 h3restore 视图显示）——
+           这三个都直接写进 H3 节点[20]，清单 parameters 里同名注入，不再有摆设控件。 -->
+      <div class="field" id="h3-out-field" style="display:none"><label>输出长边</label><div class="seg-btns" id="h3-out-btns" role="group" aria-label="输出长边"><div class="seg-btn" data-h3out="4096" role="button" tabindex="0" aria-pressed="false">4K</div><div class="seg-btn on" data-h3out="6144" role="button" tabindex="0" aria-pressed="true">6K</div><div class="seg-btn" data-h3out="8192" role="button" tabindex="0" aria-pressed="false">8K</div><div class="seg-btn" data-h3out="10240" role="button" tabindex="0" aria-pressed="false">10K</div><div class="seg-btn" data-h3out="12288" role="button" tabindex="0" aria-pressed="false">12K</div></div></div>
+
+      <div class="field" id="h3-tile-field" style="display:none"><label>分块尺寸（显存紧就调小）</label><div class="seg-btns" id="h3-tile-btns" role="group" aria-label="分块尺寸"><div class="seg-btn" data-h3tile="1536" role="button" tabindex="0" aria-pressed="false">1536</div><div class="seg-btn" data-h3tile="2048" role="button" tabindex="0" aria-pressed="false">2048</div><div class="seg-btn on" data-h3tile="3072" role="button" tabindex="0" aria-pressed="true">3072</div><div class="seg-btn" data-h3tile="4096" role="button" tabindex="0" aria-pressed="false">4096</div></div></div>
+
+      <div class="field" id="h3-color-field" style="display:none"><label for="h3-color">颜色匹配</label><select id="h3-color" class="select"><option value="无" selected>无（最忠实原色，推荐）</option><option value="wavelet">wavelet（接缝过渡自然）</option><option value="lab">lab（最忠实原色·分块）</option><option value="adain">adain（更快）</option><option value="mkl">mkl</option></select></div>
+
+
+
+      <div class="field" id="upscale-color-field"><label for="upscale-color">颜色校正</label><select id="upscale-color" class="select"><option value="wavelet" selected>wavelet（保留细节，推荐）</option><option value="lab">lab（最忠实原色）</option><option value="adain">adain（最快）</option><option value="none">不校正</option></select></div>
+
+
+
+      <section class="variants" id="upscale-variants" hidden><div class="variants-head"><b>生成结果 <span id="upscale-variant-count">0</span></b><span>点缩略图回贴 Photoshop</span></div><div class="variant-grid" id="upscale-variant-grid"></div><p class="variant-tip">结果留在这里，随时点缩略图切回采集时的原文档回贴（放大图为独立智能对象，原图层保留）。</p><div class="variant-reset icon-only" id="upscale-variant-clear" title="清空候选" aria-label="清空候选" role="button"><img class="ui-ico clear-variants" data-icon="ui-clear_variants" src="icons/ui-clear_variants-16.png" width="16" height="16" alt=""></div></section>
+
+
+
+      <button id="upscale-run" class="btn primary run-bottom" data-run="upscale"><img class="ui-ico start" data-icon="ui-start" src="icons/ui-start-16.png" width="16" height="16" alt="">开始生成</button>
+
+
+
+      <p class="hint">先采集当前图层/整张画布，或＋本地图像选一张；再选放大倍数与颜色校正，点开始生成。首次加载 7B 模型会慢一些，之后会快。结果按智能对象回贴到原文档，可撤销。</p>
+
+
+
+    </div>
+
+
+
+  </section>
+
+
+
+
+
+
+
+  <section class="view" id="view-aiupscale" hidden>
+    <header class="view-header"><div class="back-btn" data-view="home" role="button" tabindex="0" title="返回首页" aria-label="返回首页"><img class="ui-ico" data-icon="ui-back" src="icons/ui-back-16.png" width="16" height="16" alt=""><span>返回</span></div><h2>放大KY（Kandinsky ImageSR 2.0）</h2></header>
+    <div class="run-block-slot" data-run-title="任务进度"></div>
+    <div class="view-body">
+      <p class="hint">Kandinsky ImageSR 2.0 整图放大（孤海工具箱节点）：支持 2×/4×/8×/16×、创意值 0–8、输入长边与图像颜色匹配，8×/16× 由节点自动分两级完成。旧的「高清放大@SEEDVR2」完全保留，可两边跑同一张图对比。</p>
+      <div class="source-row"><div class="btn-row"><div id="aiupscale-capture-layer" class="btn half icon-only" title="采集当前图层用于放大" role="button"><img class="ui-ico" src="icons/ui-capture_layer-24.png" width="24" height="24" alt=""></div><div id="aiupscale-capture-canvas" class="btn half icon-only" title="采集整张画布用于放大" role="button"><img class="ui-ico" src="icons/ui-capture_canvas-24.png" width="24" height="24" alt=""></div><div id="aiupscale-local-upload" class="btn half icon-only" title="从电脑选一张图片放大" role="button"><img class="ui-ico" src="icons/ui-local_image-24.png" width="24" height="24" alt=""></div></div><span class="slot-count source-info" id="aiupscale-source-info">未采集图片</span></div>
+      <div class="slot-grid" id="aiupscale-source"></div>
+      <div class="field"><label for="aiupscale-factor">宽高倍率</label><select id="aiupscale-factor" class="select"><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select></div>
+      <div class="field"><label for="aiupscale-creativity">创意值</label><select id="aiupscale-creativity" class="select"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+      <div class="field"><label for="aiupscale-longedge">输入长边</label><select id="aiupscale-longedge" class="select"><option value="0" selected>原始尺寸（默认，不预缩放）</option><option value="1024">1024（工作流原值）</option><option value="1280">1280</option><option value="1536">1536</option><option value="1792">1792</option><option value="2048">2048</option></select></div>
+      <div class="field"><label for="aiupscale-colormatch">颜色匹配</label><select id="aiupscale-colormatch" class="select"><option value="精确" selected>开 · 精确（推荐）</option><option value="wavelet">开 · wavelet</option><option value="LAB">开 · LAB</option><option value="adain">开 · adain</option><option value="mkl">开 · mkl</option><option value="hm">开 · hm</option><option value="reinhard">开 · reinhard</option><option value="mvgd">开 · mvgd</option><option value="hm-mvgd-hm">开 · hm-mvgd-hm</option><option value="hm-mkl-hm">开 · hm-mkl-hm</option><option value="off">关（不校色）</option></select></div>
+      <div class="field"><label for="aiupscale-rgba">保留透明通道</label><select id="aiupscale-rgba" class="select"><option value="on" selected>开（透明图层 → 透明 PNG 输出）</option><option value="off">关（透明区合成白底，输出带背景）</option></select></div>
+      <p class="hint" id="aiupscale-estimate">请先采集图片，再查看预计输出尺寸。</p>
+      <section class="variants" id="aiupscale-variants" hidden><div class="variants-head"><b>生成结果 <span id="aiupscale-variant-count">0</span></b><span>点缩略图回贴 Photoshop</span></div><div class="variant-grid" id="aiupscale-variant-grid"></div><div class="variant-reset icon-only" id="aiupscale-variant-clear" title="清空候选" role="button"><img class="ui-ico clear-variants" data-icon="ui-clear_variants" src="icons/ui-clear_variants-16.png" width="16" height="16" alt=""></div></section>
+      <button id="aiupscale-run" class="btn primary run-bottom" data-run="aiupscale">开始放大</button>
+      <p class="hint">创意值越高细节越"敢补"，越低越忠实原图。输入长边选「原始尺寸」时输出＝原图宽高×倍数；选固定长边会先把输入缩到该长边再放大。输出长边最高 12288 像素。「保留透明通道」开启时，透明图层输入跑出来仍是透明 PNG（alpha 保留）；关闭时透明区会合成白底、输出带背景。「颜色匹配」有 10 种方法（精确 / wavelet / LAB / adain / mkl / hm / reinhard / mvgd / hm-mvgd-hm / hm-mkl-hm），列表会自动从 ComfyUI 节点实时探测。</p>
+    </div>
+  </section>
+
+  <!-- v1.9.122：颜色恢复（参考羽境本地颜色校正：力度 / 保护肤色高光暗部 / 统计采样长边）—— 主图 + 色调参考图 → LAB 成对统计校色 → 透明 PNG -->
+  <section class="view" id="view-colorrestore" hidden>
+    <header class="view-header"><div class="back-btn" data-view="home" role="button" tabindex="0" title="返回首页" aria-label="返回首页"><img class="ui-ico" data-icon="ui-back" src="icons/ui-back-16.png" width="16" height="16" alt=""><span>返回</span></div><h2>颜色恢复（💧图像颜色匹配）</h2></header>
+    <div class="run-block-slot" data-run-title="任务进度"></div>
+    <div class="view-body">
+      <p class="hint">按「<b>💧图像颜色匹配</b>」节点把<b>主图</b>的颜色恢复到<b>参考图</b>（颜色基准）：启用 / 方法（默认<b>精确</b>，同图颜色优先还原、保留主图纹理）/ 力度（0~100% 混合）。纯本地运算、不扣积分；主图是透明图层时输出仍是透明 PNG。快捷颜色恢复按钮在没设参考图时会自动把当前图层<b>正下方的原图/背景</b>当参考图。</p>
+      <div class="field-label-row"><label><span class="role-tag green">主图</span>要恢复颜色的图（AI结果）</label></div>
+      <div class="source-row"><div class="btn-row"><div id="colorrestore-main-layer" class="btn half icon-only" title="采集当前图层作为主图（有选区按选区）" role="button"><img class="ui-ico" src="icons/ui-capture_layer-24.png" width="24" height="24" alt=""></div><div id="colorrestore-main-canvas" class="btn half icon-only" title="采集整张画布作为主图" role="button"><img class="ui-ico" src="icons/ui-capture_canvas-24.png" width="24" height="24" alt=""></div><div id="colorrestore-main-upload" class="btn half icon-only" title="从电脑选一张图片作为主图" role="button"><img class="ui-ico" src="icons/ui-local_image-24.png" width="24" height="24" alt=""></div></div><span class="slot-count source-info" id="colorrestore-main-info">未采集主图</span></div>
+      <div class="slot-grid" id="colorrestore-main"></div>
+      <div class="field-label-row"><label><span class="role-tag green">参考图</span>颜色基准（可选 · 不选时快捷按钮自动用当前图层下方的原图）</label></div>
+      <div class="source-row"><div class="btn-row t2i-ref-btns"><button type="button" class="btn-mini accent" id="colorrestore-ref-layer" title="采集 PS 当前图层作为色调参考图（有选区按选区）">采集参考图 · 当前图层</button><button type="button" class="btn-mini accent" id="colorrestore-ref-canvas" title="采集 PS 整张画布作为色调参考图">采集参考图 · 整张画布</button><button type="button" class="btn-mini" id="colorrestore-ref-upload" title="从电脑选一张图片作为色调参考图">本地选图</button></div><span class="slot-count source-info" id="colorrestore-ref-info">未采集参考图</span></div>
+      <div class="slot-grid" id="colorrestore-ref"></div>
+      <div class="field"><label for="colorrestore-strength">力度 <span id="colorrestore-strength-val">100%</span></label><input type="range" id="colorrestore-strength" min="0" max="100" step="5" value="100"><div class="range-ends"><span>0% · 不改色</span><span>100% · 完整匹配参考图</span></div></div>
+      <div class="field"><label for="colorrestore-enabled">启用颜色匹配</label><select id="colorrestore-enabled" class="select"><option value="on" selected>开（推荐 · 执行 💧图像颜色匹配）</option><option value="off">关（不做颜色匹配，直接输出主图）</option></select></div>
+      <div class="field"><label for="colorrestore-method">方法</label><select id="colorrestore-method" class="select"><option value="精确" selected>精确（推荐 · 同图颜色优先还原，保留主图纹理）</option><option value="wavelet">wavelet</option><option value="LAB">LAB</option><option value="adain">adain</option><option value="mkl">mkl</option><option value="hm">hm</option><option value="reinhard">reinhard</option><option value="mvgd">mvgd</option><option value="hm-mvgd-hm">hm-mvgd-hm</option><option value="hm-mkl-hm">hm-mkl-hm</option></select></div>
+      <p class="hint" id="colorrestore-status">参数与「💧图像颜色匹配」节点一致：力度（混合比例）/ 启用 / 方法（默认精确）。</p>
+      <section class="variants" id="colorrestore-variants" hidden><div class="variants-head"><b>生成结果 <span id="colorrestore-variant-count">0</span></b><span>点缩略图回贴 Photoshop</span></div><div class="variant-grid" id="colorrestore-variant-grid"></div><div class="variant-reset icon-only" id="colorrestore-variant-clear" title="清空候选" role="button"><img class="ui-ico clear-variants" data-icon="ui-clear_variants" src="icons/ui-clear_variants-16.png" width="16" height="16" alt=""></div></section>
+      <button id="colorrestore-run" class="btn primary run-bottom" data-run="colorrestore">开始恢复颜色</button>
+      <p class="hint">主图与参考图可以是同一张图的两个版本（例如原图 vs 放大/改图后偏色的结果）；输出与主图同尺寸。</p>
+    </div>
+  </section>
+
+  <!-- ══ 设置页 ══ -->
+
+
+
+  <section class="view" id="view-settings" hidden>
+
+
+
+    <header class="view-header"><div class="back-btn" data-view="home" role="button" tabindex="0" title="返回首页" aria-label="返回首页"><img class="ui-ico" data-icon="ui-back" src="icons/ui-back-16.png" width="16" height="16" alt=""><span>返回</span></div><h2>设置</h2></header>
+
+
+
+    <div class="view-body">
+
+
+
+      <div class="field"><label for="theme-select">面板主题</label><select id="theme-select" class="select"><option value="deep">深空磨砂（推荐）</option><option value="dark">暗色（跟随 Photoshop）</option><option value="light">浅色</option><option value="midnight">深蓝夜色</option></select></div>
+
+
+
+      <div class="field"><label for="scheme-select">按钮配色</label><select id="scheme-select" class="select"><option value="blue">经典蓝（默认）</option><option value="pink">少女粉</option><option value="green">清新绿</option><option value="orange">活力橙</option></select><p class="hint">只改按钮/强调色，不影响深浅主题；随时可换。</p></div>
+
+
+
+      <div class="field"><label for="font-select">界面字号</label><select id="font-select" class="select"><option value="small">小</option><option value="standard" selected>标准</option><option value="large">大</option></select><p class="hint">参考同类 PS 插件的字号；调大后文字与滑块整体放大。</p></div>
+      <div class="field"><label class="enhance-toggle"><input id="clear-sel-after-run" type="checkbox" checked><span>跑完后清除画布选区</span></label><p class="hint">开启（默认）：任务跑完自动清掉画布上的选区（蚂蚁线），下一次跑图不会误用上一次的选区，批量切文档时也不会串。关闭则保留旧行为——把选区还原成你画的形状。</p></div>
+
+
+
+
+
+
+
+      <!-- v0.8.9 后端地址：本机 / 远程切换（外出时连家里的高配电脑） -->
+
+
+
+
+
+
+
+
+
+
+
+      <!-- v0.8.23：工作流入口——明确指定各功能用哪个工作流，不自动检测 ComfyUI 当前打开的工作流 -->
+
+
+
+      <section class="wf-box" id="wf-box">
+
+
+
+        <div class="wf-head"><b>工作流（明确指定）</b><button type="button" class="btn-mini" id="wf-refresh">刷新清单</button></div>
+
+
+
+        <p class="hint">咱们不是「后端当前打开哪个工作流就跑哪个」，而是由面板明确指定 workflowId。这里列出后端 <b>/v1/comfy/workflows</b> 返回的真实清单（未接入面板功能的旧工作流已清理停用），每条下方标明「用于：哪个功能」，并可给每个功能单独指定；默认全部保持原绑定。切换后如参数不匹配，回到这里选「默认」即可。</p>
+
+
+
+        <div class="wf-list" id="wf-list"><p class="hint">正在读取后端工作流清单…</p></div>
+
+
+
+        <div class="wf-bindings" id="wf-bindings"></div>
+
+
+
+        <p class="api-status" id="wf-status">未读取</p>
+
+
+
+      </section>
+
+
+
+
+
+
+
+      <!-- ══ 提示词增强：对应 ComfyUI「Qwen image 2.1 提示词优化」节点红框四项 ══ -->
+
+
+
+      <section class="enhance-box">
+
+
+
+        <div class="enhance-head"><b>提示词增强（预留通道）</b><label class="enhance-toggle"><input id="pe-enabled" type="checkbox"><span>启用</span></label></div>
+
+
+
+        <p class="hint"><b>注意：控制工作流里「千问提示词优化」节点（QwenImagePromptOptimizer）4 项的入口在下面「千问提示词优化（控制工作流节点 4 项）」这一区，不是这里。</b><br>查证结果：这一组的「增强方式 / API Key / 接口地址 / 模型型号」属于 V03 早期的 QwenImagePromptOptimizer 通道，当前文生图与图像编辑两个工作流都没有接入该节点，配置默认是关的——<b>在这里填了也不会生效</b>。真正起作用的是各功能页上的「本次提示词润色」勾选：它直接控制工作流内置的润色器开关。这组参数先保留，等哪天要接外部优化器时再用。</p>
+
+
+
+        <div class="field"><label for="pe-method">增强方式</label><select id="pe-method" class="select"><option value="本地模型">本地模型（GGUF，不联网）</option><option value="API">API（OpenAI 兼容 /chat/completions）</option></select></div>
+
+
+
+        <div id="pe-api-fields">
+
+
+
+          <div class="field"><label for="pe-apikey">API Key</label><input id="pe-apikey" class="input-num" type="password" autocomplete="off" placeholder="自行填写，留空不保存"></div>
+
+
+
+          <div class="field"><label for="pe-base">接口地址 api_base_url</label><input id="pe-base" class="input-num" type="text" autocomplete="off" placeholder="自行填写接口地址，留空不发请求"></div>
+
+
+
+          <div class="field"><label for="pe-model">模型型号 model</label><input id="pe-model" class="input-num" type="text" autocomplete="off" placeholder="自行填写模型名称或 ID"></div>
+
+
+
+        </div>
+
+
+
+        <div id="pe-local-fields" hidden>
+
+
+
+          <div class="field"><label for="pe-t2i">文生图模型</label><select id="pe-t2i" class="select"></select></div>
+
+
+
+          <div class="field"><label for="pe-i2i">图生图模型</label><select id="pe-i2i" class="select"></select></div>
+
+
+
+          <div class="field"><label for="pe-vision">视觉模型</label><select id="pe-vision" class="select"></select></div>
+
+
+
+        </div>
+
+
+
+        <div class="btn-row"><button id="pe-save" class="btn half primary">保存设置</button><button id="pe-test" class="btn half">测试连接</button></div>
+
+
+
+        <p class="enhance-status" id="pe-status">读取中…</p>
+
+
+
+        <p class="hint">配置文件：<span id="pe-config-path">config/prompt-enhance.json</span>　实际生效范围：图像编辑 / 文生图页上的「本次提示词润色」（工作流内置开关）；局部重绘区已改为独立的「魔法棒」提示词增强按钮（本地 AI 扩写并回填输入框）；扩展图像固定使用原文。　<b>v1.0.9：这里的「增强方式 / API Key / 接口地址 / 模型型号」会同步到工作流里的提示词优化器节点（MOSS 文生图 / MOSS 洗图），改完保存即生效，无需改工作流 JSON。</b></p>
+
+
+
+      </section>
+
+      <!-- ══ v1.8.36 MOSS 洗图区增强：独立于上面的面板增强，专管 MOSS 洗图工作流节点 ══ -->
+      <section class="enhance-box" id="qwen-opt-box">
+        <div class="enhance-head"><b>千问提示词优化（控制工作流节点 4 项）</b><label class="enhance-toggle"><input id="moss-pe-enabled" type="checkbox"><span>启用覆盖节点</span></label></div>
+
+        <p class="hint">这一区控制工作流里「千问提示词优化」节点（<b>QwenImagePromptOptimizer</b>：精修衣服 1222 / MOSS洗图 439 / MOSS文生图 51 / 三合一·移除 179 / API编辑（新）148 / 移除-局部重绘 303）的 <b>4 项：增强方式 / api_key / api_base_url / model</b>。勾上「启用覆盖节点」保存后，下次跑图时后端就按这里的 4 项覆盖写进节点，无需改工作流 JSON；取消勾选则按工作流 JSON 原值跑。与浮窗 设置 → 提示词优化 → ① 区共用同一份配置（config/moss-enhance.json），改哪边都同步。</p>
+
+        <div class="field"><label for="moss-pe-method">增强方式</label><select id="moss-pe-method" class="select"><option value="本地模型">本地模型（GGUF，不联网）</option><option value="API">API（OpenAI 兼容 /chat/completions）</option></select></div>
+
+        <div id="moss-pe-api-fields">
+          <div class="field"><label for="moss-pe-apikey">api_key</label><input id="moss-pe-apikey" class="input-num" type="password" autocomplete="off" placeholder="API 模式填写；本地模型下不写入节点"></div>
+          <div class="field"><label for="moss-pe-base">api_base_url</label><input id="moss-pe-base" class="input-num" type="text" autocomplete="off" placeholder="例如 https://dashscope.aliyuncs.com/compatible-mode/v1"></div>
+          <div class="field"><label for="moss-pe-model">model</label><input id="moss-pe-model" class="input-num" type="text" autocomplete="off" placeholder="例如 qwen3.8-omni-flash"></div>
+        </div>
+
+        <div class="btn-row"><button id="moss-pe-save" class="btn half primary">保存设置</button><button id="moss-pe-test" class="btn half">测试连接</button></div>
+
+        <p class="enhance-status" id="moss-pe-status">读取中…</p>
+
+        <p class="hint">配置文件：<span id="moss-pe-config-path">config/moss-enhance.json</span>　与浮窗 设置 → 提示词优化 → ① 区共用此配置；增强方式选「本地模型」时下面 3 项不写入节点（节点用工作流自带 GGUF）。</p>
+      </section>
+
+        <details class="environment"><summary>运行环境</summary><div id="hardware">—</div><button id="refresh" class="text-button">刷新</button></details>
+
+
+
+        <details class="environment"><summary>软件更新</summary>
+
+
+
+          <div id="update-current">当前版本：读取中…</div>
+
+
+
+          <div id="update-status" class="update-status">就绪</div>
+
+
+
+          <button id="update-check" class="text-button">检查更新</button>
+
+
+
+          <button id="update-snooze-reset" class="text-button">重置今日免打扰</button>
+
+
+
+        </details>
+
+
+
+        <details class="environment"><summary>关于</summary>
+
+
+
+          <div class="about-row">帅虎AIGC</div>
+
+
+
+          <div class="about-row">提示词增强配置：config/prompt-enhance.json</div>
+
+
+
+          <div class="about-row">本地服务：127.0.0.1:8177 / 8191（仅本机，不检查在线更新）</div>
+
+
+
+        </details>
+
+
+
+    </div>
+
+
+
+  </section>
+
+
+
+  <!-- ══ v0.8.58：快捷键设置（底部「快捷键」入口） ══ -->
+
+
+
+  <!-- RUNBLOCK_PROTO_BEGIN -->
+
+
+
+  <!-- v0.8.53：7 页共用这一份卡片；标题文字已去掉，图标按钮靠左放大，开始 / 取消是两个独立按钮 -->
+
+
+
+  <section class="run-block" id="run-block-proto" hidden>
+
+
+
+  <div class="run-head">
+
+
+
+    <div class="run-side-tools">
+
+
+
+      <div class="qty-picker" data-qty-picker>
+
+
+
+        <div class="qty-btn" data-qty-toggle role="button" tabindex="0" title="本次生成张数：点开选 1 / 2 / 3 / 4" aria-label="本次生成张数"><img class="ui-ico" data-icon="ui-layers" data-icon-size="20" src="icons/ui-layers-20.png" width="20" height="20" alt=""><span class="qty-num" data-qty-num>1</span></div>
+
+
+
+        <div class="qty-pop" data-qty-pop hidden>
+
+
+
+          <div class="qty-opt on" data-qty="1" role="option">1<span class="qty-check">✓</span></div>
+
+
+
+          <div class="qty-opt" data-qty="2" role="option">2<span class="qty-check"></span></div>
+
+
+
+          <div class="qty-opt" data-qty="3" role="option">3<span class="qty-check"></span></div>
+
+
+
+          <div class="qty-opt" data-qty="4" role="option">4<span class="qty-check"></span></div>
+
+
+
+        </div>
+
+
+
+      </div>
+
+
+
+      <div class="param-picker" data-param-picker="aspect">
+
+
+
+        <div class="param-btn" data-param-toggle="aspect" role="button" tabindex="0" title="宽高比：点开选择画幅比例（本区独立，只作用于当前工作流）" aria-label="宽高比"><img class="ui-ico" data-icon="ui-aspect" data-icon-size="20" src="icons/ui-aspect-20.png" width="20" height="20" alt=""><span class="param-num" data-aspect-num>原始</span></div>
+
+
+
+        <div class="param-pop aspect-pop" data-param-pop="aspect" hidden>
+
+
+
+          <div class="param-title">宽高比</div>
+
+
+
+          <!-- v0.8.55：原来「原始比例」是两列网格左列第一项，浮层左溢出时
+
+
+
+               这一项正好被裁掉，选了别的比例就再也回不来。这里补一条全宽入口。 -->
+
+
+
+          <div class="param-reset on" data-aspect="原始比例" role="option">↺ 恢复原始比例<span class="param-check">✓</span></div>
+
+
+
+          <div class="param-grid">
+
+
+
+            <div class="param-opt on" data-aspect="原始比例" role="option">原始比例<span class="param-check">✓</span></div>
+
+
+
+            <div class="param-opt" data-aspect="1:1" role="option">1:1<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-aspect="2:3" role="option">2:3<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-aspect="3:2" role="option">3:2<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-aspect="3:4" role="option">3:4<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-aspect="4:3" role="option">4:3<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-aspect="5:7" role="option">5:7<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-aspect="9:16" role="option">9:16<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-aspect="16:9" role="option">16:9<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-aspect="21:9" role="option">21:9<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-aspect="1:2" role="option">1:2<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-aspect="2:1" role="option">2:1<span class="param-check"></span></div>
+
+
+
+          </div>
+
+
+
+        </div>
+
+
+
+      </div>
+
+
+
+      <div class="param-picker" data-param-picker="mp">
+
+
+
+        <div class="param-btn" data-param-toggle="mp" role="button" tabindex="0" title="清晰度：点开选择百万像素（本区独立，只作用于当前工作流）" aria-label="清晰度"><img class="ui-ico" data-icon="ui-megapixel" data-icon-size="20" src="icons/ui-megapixel-20.png" width="20" height="20" alt=""><span class="param-num" data-mp-num>2.0</span></div>
+
+
+
+        <div class="param-pop mp-pop" data-param-pop="mp" hidden>
+
+
+
+          <div class="param-title">清晰度 · 百万像素</div>
+
+
+
+          <div class="param-grid">
+
+
+
+            <div class="param-opt" data-mp="1.0" role="option">1.0 M<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-mp="1.5" role="option">1.5 M<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt on" data-mp="2.0" role="option">2.0 M<span class="param-check">✓</span></div>
+
+
+
+            <div class="param-opt" data-mp="2.5" role="option">2.5 M<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-mp="3.0" role="option">3.0 M<span class="param-check"></span></div>
+
+
+
+            <div class="param-opt" data-mp="4.0" role="option">4.0 M<span class="param-check"></span></div>
+
+
+
+          </div>
+
+
+
+        </div>
+
+
+
+      </div>
+
+
+
+      <div class="batch-run" data-batch-run role="button" tabindex="0" title="批量生成：选区类按打开文档逐张处理，其它页连续生成所选张数" aria-label="批量生成"><img class="ui-ico" data-icon="ui-batch" data-icon-size="20" src="icons/ui-batch-20.png" width="20" height="20" alt=""></div>
+
+
+
+      <!-- v0.8.55：选区批量开关。开启后批量只跑有选区的文档，
+
+
+
+           检测到没有选区自动跳过、执行下一张；7 页共用这一份原型。 -->
+
+
+
+      <div class="sel-batch-btn" data-sel-batch-toggle role="button" tabindex="0" aria-pressed="false" title="选区批量：已关闭 · 点这里开启（批量只跑有选区的文档，没有选区自动跳到下一张）" aria-label="选区批量开关"><img class="ui-ico" data-icon="ui-selection_batch" data-icon-size="20" src="icons/ui-selection_batch-20.png" width="20" height="20" alt=""><span class="sel-batch-dot"></span></div>
+
+      <div class="run-stop" data-run-stop role="button" tabindex="0" data-disabled="1" title="取消当前任务" aria-label="取消当前任务"><img class="ui-ico" data-icon="ui-close" src="icons/ui-close-16.png" width="16" height="16" alt=""></div>
+
+
+
+    </div>
+
+
+
+    <!-- v0.8.62：尾部整行——左边三颗工具图标 / 运行时任务名，右边取消键 + 大圆键 -->
+    <div class="run-tail">
+    <div class="run-mid">
+    <div class="btn-mini icon-only slot-tool-btn run-extra-tool" data-extra-tool="tool-restore-detail" title="恢复细节：把 AI 生成图的高频细节叠回，减少涂抹感" aria-label="恢复细节：把 AI 生成图的高频细节叠回，减少涂抹感" role="button"><img class="ui-ico restore-detail" data-icon="ui-restore_detail" src="icons/ui-restore_detail-20.png" width="20" height="20" data-icon-size="20" alt=""></div>
+    <div class="btn-mini icon-only slot-tool-btn run-extra-tool" data-extra-tool="tool-align" title="位移矫正：把当前图层自动对齐到主图位置" aria-label="位移矫正：把当前图层自动对齐到主图位置" role="button"><img class="ui-ico align" data-icon="ui-align" src="icons/ui-align-20.png" width="20" height="20" data-icon-size="20" alt=""></div>
+    <div class="btn-mini icon-only slot-tool-btn run-extra-tool" data-extra-tool="tool-match-color" title="颜色校正：把当前图层颜色匹配到主图，消除色差" aria-label="颜色校正：把当前图层颜色匹配到主图，消除色差" role="button"><img class="ui-ico match-color" data-icon="ui-match_color" src="icons/ui-match_color-20.png" width="20" height="20" data-icon-size="20" alt=""></div>
+    <!-- v1.0.9：第四颗工具图标＝随机/固定种子，7 页共用同一份任务卡原型 -->
+    <div class="btn-mini icon-only slot-tool-btn run-extra-tool seed-mode-tool" data-seed-toggle role="button" tabindex="0" aria-pressed="false" title="种子模式：随机（点这里改为固定）" aria-label="种子模式"><img class="ui-ico seed-mode" data-icon="ui-seed" data-icon-size="20" src="icons/ui-seed-20.png" width="20" height="20" alt=""><span class="seed-mode-badge">随</span></div><div class="btn-mini denoise-btn" data-denoise-toggle="moss" role="button" tabindex="0" title="降噪力度：0.55 · 点开修改（越大越不像原图）" aria-label="降噪力度"><span class="denoise-label">降噪</span><span class="denoise-val" data-denoise-val="moss">0.55</span><div class="denoise-pop" data-denoise-pop="moss" style="display:none"><input class="input-num" data-denoise-input="moss" type="text" inputmode="decimal" maxlength="4" value="0.55" aria-label="MOSS 降噪力度值"><span class="denoise-tip">0–1 回车确认</span></div></div><div class="btn-mini denoise-btn" data-denoise-toggle="yifu" role="button" tabindex="0" title="降噪力度：0.90 · 点开修改（越大越不像原图）" aria-label="降噪力度"><span class="denoise-label">降噪</span><span class="denoise-val" data-denoise-val="yifu">0.90</span><div class="denoise-pop" data-denoise-pop="yifu" style="display:none"><input class="input-num" data-denoise-input="yifu" type="text" inputmode="decimal" maxlength="4" value="0.90" aria-label="精修衣服降噪力度值"><span class="denoise-tip">0–1 回车确认</span></div></div>
+    <span class="run-task-name" data-task-name></span></div>
+
+
+
+    <div class="run-actions">
+
+
+
+
+
+
+
+      <div class="run-cancel" data-run-start title="开始生成" aria-label="开始生成"><img class="run-btn-img" src="icons/ui-run-btn-00.png" width="92" height="92" alt=""><span class="run-queue-badge" data-queue-badge>1/1</span></div>
+
+
+
+    </div>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+  <div class="run-status"><span class="settings-icon">⚙</span><p class="log-line" aria-live="polite">准备就绪</p></div>
+
+
+
+  <div class="progress-container"><div class="progress-track"><i class="progress-bar-i"></i></div><span class="percentage run-timer" data-pct="0%">—</span></div>
+
+  <!-- v1.1.19：工作流「# 节点参数」区（由后端 hashParams 填充） -->
+  <div class="wf-hash-params" data-hash-params></div>
+
+
+
+  </section>
+
+
+
+  <!-- RUNBLOCK_PROTO_END -->
+
+
+
+
+
+
+
+  <!-- v0.8.59：底部系统栏移到 .app 层，所有页面常驻可见 -->
+
+
+
+  <footer class="app-footer">
+
+    <!-- v0.8.63：底栏常驻可见反馈，卸载缓存/退出/快捷键的结果不再只写进隐藏日志 -->
+    <div class="foot-feedback" id="foot-feedback" hidden role="status"></div>
+
+    <!-- v1.3.7：右下角「设置」文字按钮去掉，设置统一走横条最左的设置按钮 -->
+    <div class="sys-foot-row" hidden>
+      <div class="sys-foot-btn" data-view="settings" role="button" tabindex="0" title="设置" aria-label="设置">设置</div>
+    </div>
+
+
+
+  </footer>
+
+  <!-- v0.8.89：词库分支页（点提示词标题行的「词库区」进入，选完自动返回） -->
+  <div class="lex-branch" id="lex-branch" hidden>
+    <div class="lex-branch-head"><div class="btn-mini icon-only" id="lex-branch-back" role="button" tabindex="0" title="返回（Esc）" aria-label="返回">←</div><b>词库</b><div class="btn-mini" id="lex-branch-edit" role="button" tabindex="0" title="编辑词库：开启后词条带 ✎（改名字/分类/正文）和 ×（删除）">编辑</div><div class="btn-mini" id="lex-branch-save" role="button" tabindex="0" title="储存词：返回后把当前提示词存为新词条">存词</div><span>点词条填入 · 编辑态点 ✎ 改 / × 删</span></div>
+    <div class="lex-branch-body" id="lex-branch-body"></div>
+  </div>
+
+
+
+<!-- ═══ v1.8.82：结果预览（作品画布）——点候选缩略图上的 🔍 打开 ═══ -->
+<div class="rp-overlay" id="rp-overlay" hidden>
+  <div class="rp-top">
+    <span class="rp-title" id="rp-title">作品预览</span>
+    <span class="rp-sp"></span>
+    <div class="rp-btn" id="rp-compare" role="button" tabindex="0" title="原图对比：左边原图、右边结果，拖中间那条线">◧ 原图对比</div>
+    <div class="rp-btn" id="rp-zoom-out" role="button" tabindex="0" title="缩小">－</div>
+    <div class="rp-btn" id="rp-fit" role="button" tabindex="0" title="适应窗口">适应</div>
+    <span class="rp-zoom-label" id="rp-zoom-label">100%</span>
+    <div class="rp-btn" id="rp-zoom-in" role="button" tabindex="0" title="放大">＋</div>
+    <div class="rp-btn" id="rp-regen" role="button" tabindex="0" title="沿用本次取样换随机种子再跑一遍">↻ 抽卡重绘</div>
+    <div class="rp-btn" id="rp-toedit" role="button" tabindex="0" title="把这张结果作为参考图送进「重绘」区">✎ 去编辑</div>
+    <div class="rp-btn" id="rp-save" role="button" tabindex="0" title="把原尺寸 PNG 存到磁盘">⬇ 保存</div>
+    <div class="rp-btn rp-x" id="rp-close" role="button" tabindex="0" title="关闭（Esc）">✕</div>
+  </div>
+  <div class="rp-stage" id="rp-stage">
+    <div class="rp-canvas" id="rp-canvas">
+      <img class="rp-img" id="rp-img" alt="">
+      <img class="rp-img rp-orig" id="rp-img-orig" alt="" hidden>
+      <div class="rp-split" id="rp-split" hidden><i>⇆</i></div>
+    </div>
+  </div>
+  <div class="rp-thumbs" id="rp-thumbs"></div>
+  <aside class="rp-side">
+    <div class="rp-side-h">作品详情</div>
+    <dl class="rp-meta" id="rp-meta"></dl>
+    <div class="rp-prompt-h"><span>提示词</span><div class="rp-mini" id="rp-copy" role="button" tabindex="0">复制</div></div>
+    <div class="rp-prompt" id="rp-prompt"></div>
+    <div class="rp-actions">
+      <div class="rp-btn primary" id="rp-reuse" role="button" tabindex="0">复用全部参数与种子</div>
+      <div class="rp-btn" id="rp-toedit2" role="button" tabindex="0">发送到图片编辑</div>
+      <div class="rp-btn" id="rp-regen2" role="button" tabindex="0">换随机种子重绘</div>
+      <div class="rp-btn" id="rp-save2" role="button" tabindex="0">保存高清 PNG</div>
+      <div class="rp-btn" id="rp-apply" role="button" tabindex="0">置入当前文档</div>
+      <div class="rp-btn" id="rp-newdoc" role="button" tabindex="0">作为新文档打开</div>
+    </div>
+  </aside>
+</div>
+
+</main>
+<!-- v0.1.0 登录闸门：未登录 / 被顶下线时盖住整个插件，登录成功后才进入插件内部 -->
+<style id="shgate-style">
+html.shgate-lock body{overflow:hidden!important}
+html.shgate-lock main.app{visibility:hidden!important}
+#shGate.shgate{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:auto;color:#e6eef8;font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;background:radial-gradient(130% 100% at 12% 0%,#103247 0%,#0a1a28 42%,#050a10 100%)}
+#shGate.shgate[hidden]{display:none!important}
+#shGate .shgate-card{position:relative;width:100%;max-width:378px;box-sizing:border-box;padding:22px 20px 14px;border-radius:18px;border:1px solid rgba(94,234,212,.22);background:linear-gradient(180deg,rgba(17,31,45,.97) 0%,rgba(9,17,27,.98) 100%);box-shadow:0 24px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.05)}
+#shGate .shgate-card:before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:3px;border-radius:18px 18px 0 0;background:linear-gradient(90deg,#2dd4bf,#f6c453 55%,#2dd4bf);opacity:.85}
+#shGate .shgate-brand{display:flex;align-items:center;gap:12px;margin:2px 0 16px}
+#shGate .shgate-logo{width:46px;height:46px;flex:0 0 46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:900;color:#1b1306;background:linear-gradient(140deg,#fbe08a 0%,#f2b544 48%,#d9862a 100%);box-shadow:0 8px 20px rgba(242,181,68,.28),inset 0 1px 0 rgba(255,255,255,.5)}
+#shGate .shgate-name{font-size:21px;font-weight:800;letter-spacing:2px;color:#f8fafc;line-height:1.15}
+#shGate .shgate-sub{margin-top:3px;font-size:9.5px;letter-spacing:1.7px;color:#7e9bb2;font-weight:600}
+#shGate .shgate-note{margin:0 0 12px;padding:8px 10px;border-radius:10px;font-size:12px;line-height:1.5;color:#fecaca;background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.42)}
+#shGate .shgate-note[hidden]{display:none!important}
+#shGate .shgate-tabs{display:flex;gap:5px;padding:4px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(148,163,184,.14);margin-bottom:14px}
+#shGate .shgate-tab{flex:1;height:32px;border:0;border-radius:8px;background:transparent;color:#8fa6ba;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;outline:none;transition:background .15s,color .15s}
+#shGate .shgate-tab.on{background:rgba(45,212,191,.16);color:#5eead4;box-shadow:inset 0 0 0 1px rgba(94,234,212,.36)}
+#shGate .shgate-field{display:flex;flex-direction:column;gap:5px;margin-bottom:11px;font-size:12px;color:#8fa6ba}
+#shGate .shgate-field[hidden]{display:none!important}
+#shGate .shgate-field span{padding-left:2px;letter-spacing:.5px}
+#shGate .shgate-field input{width:100%;height:38px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(148,163,184,.28);background:#0a131d;color:#eef4fa;padding:0 12px;font-size:13.5px;outline:none;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+#shGate .shgate-field input:focus{border-color:rgba(94,234,212,.78);box-shadow:0 0 0 3px rgba(45,212,191,.14)}
+#shGate .shgate-field input::placeholder{color:#5b7186}
+#shGate .shgate-submit{width:100%;height:42px;margin-top:3px;border:0;border-radius:11px;background:linear-gradient(135deg,#f9d36a 0%,#eaa535 55%,#d9822b 100%);color:#1b1306;font-size:14.5px;font-weight:800;letter-spacing:2px;cursor:pointer;font-family:inherit;outline:none;box-shadow:0 9px 22px rgba(229,154,43,.26),inset 0 1px 0 rgba(255,255,255,.4)!important}
+#shGate .shgate-submit:disabled{opacity:.62;cursor:default}
+#shGate .shgate-msg{min-height:17px;margin-top:9px;font-size:12px;line-height:1.5;color:#93c5fd;word-break:break-all}
+#shGate .shgate-msg.bad{color:#fca5a5}
+#shGate .shgate-msg.ok{color:#86efac}
+#shGate .shgate-trial{margin-top:11px;padding:11px 12px 10px;border-radius:12px;background:rgba(94,234,212,.055);border:1px solid rgba(94,234,212,.16)}
+#shGate .shgate-trial-h{font-size:12px;font-weight:700;color:#5eead4;letter-spacing:.4px;margin-bottom:4px}
+#shGate .shgate-trial-t{font-size:11.5px;line-height:1.6;color:#a9bfd2;word-break:break-all}
+#shGate .shgate-mid{margin-top:6px;font-size:11.5px;color:#8fa6ba;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#shGate .shgate-mid b{color:#fde7bd;font-family:Consolas,"Courier New",monospace;font-size:12.5px;font-weight:700;letter-spacing:.5px;-webkit-user-select:text;user-select:text}
+#shGate .shgate-copy{cursor:pointer;color:#5eead4;border:1px solid rgba(94,234,212,.35);border-radius:6px;padding:1px 7px;font-size:11px;line-height:1.4}
+#shGate .shgate-foot{margin-top:10px;text-align:center;font-size:10.5px;line-height:1.5;color:#64798c}
+@media (max-height:560px){#shGate.shgate{align-items:flex-start;padding:10px}#shGate .shgate-card{padding:16px 16px 10px}#shGate .shgate-brand{margin-bottom:10px}#shGate .shgate-trial{margin-top:8px}}
+</style>
+<div id="shGate" class="shgate" hidden>
+  <div class="shgate-card">
+    <div class="shgate-brand">
+      <div class="shgate-logo">帅</div>
+      <div>
+        <div class="shgate-name">帅虎AIGC</div>
+        <div class="shgate-sub">SHUAIHU AI WORKBENCH</div>
+      </div>
+    </div>
+    <div class="shgate-note" id="shGateNote" hidden></div>
+    <div class="shgate-tabs">
+      <button type="button" class="shgate-tab on" id="shGateTabLogin">登录</button>
+      <button type="button" class="shgate-tab" id="shGateTabReg">注册新账号</button>
+    </div>
+    <div class="shgate-form">
+      <label class="shgate-field"><span>用户名</span><input id="shGateUser" type="text" autocomplete="off" spellcheck="false" placeholder="用户名"></label>
+      <label class="shgate-field" id="shGatePhoneRow" hidden><span>手机号</span><input id="shGatePhone" type="text" autocomplete="off" spellcheck="false" placeholder="11 位手机号（注册时填）"></label>
+      <label class="shgate-field"><span>密码</span><input id="shGatePass" type="password" autocomplete="off" placeholder="密码"></label>
+      <button type="button" class="shgate-submit" id="shGateSubmit">登录</button>
+      <div class="shgate-msg" id="shGateMsg"></div>
+    </div>
+  </div>
+</div>
+<script src="i18n.js"></script><script src="versionUtils.js"></script><script src="featurePanels.js"></script><script src="updateService.js"></script><script src="license.js"></script><script src="main.js"></script><script src="desktop-bridge.js"></script></body></html>
+
+
+

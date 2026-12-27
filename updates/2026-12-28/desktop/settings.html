@@ -1,0 +1,2783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>帅虎AIGC · 设置</title>
+<style>
+  :root{
+    --bg:#0f141b; --side:#0a0e14; --card:#151c26; --card2:#11161f;
+    --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.055);
+    --fg:#e7eef8; --dim:#8a97a8; --dim2:#6c7889;
+    --accent:#5eead4; --accent2:#2dd4bf; --accentbg:rgba(45,212,191,.14);
+    --bad:#fca5a5; --ok:#6ee7b7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);
+    font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;user-select:none;font-size:13px}
+  body{border:1px solid rgba(255,255,255,.09);border-radius:12px}
+  .app{height:100%;display:flex;overflow:hidden;border-radius:12px}
+
+  /* ── 左侧导航 ── */
+  .side{width:228px;flex:0 0 228px;background:var(--side);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;padding:14px 12px 10px}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 6px 16px;-webkit-app-region:drag}
+  .brand .logo{width:34px;height:34px;border-radius:10px;flex:0 0 auto;overflow:hidden;
+    box-shadow:0 2px 10px rgba(0,0,0,.35);background:#0b1420}
+  .brand .logo img{width:100%;height:100%;display:block;object-fit:cover}
+  .brand .nm{display:flex;flex-direction:column;line-height:1.15}
+  .brand .nm b{font-size:13.5px;letter-spacing:.6px}
+  .brand .nm span{font-size:10.5px;color:var(--dim2);margin-top:3px}
+  .nav{display:flex;flex-direction:column;gap:2px;-webkit-app-region:no-drag}
+  .nav button{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:9px;
+    border:1px solid transparent;background:transparent;color:var(--dim);font-size:12.5px;
+    cursor:pointer;text-align:left;font-family:inherit}
+  .nav button svg{width:15px;height:15px;flex:0 0 auto;opacity:.9}
+  .nav button:hover{background:rgba(255,255,255,.05);color:var(--fg)}
+  .nav button.on{background:var(--accentbg);border-color:rgba(var(--t-accent-rgb),.22);color:var(--t-accent-soft)}
+  .nav button.on svg{opacity:1}
+  .sidefoot{margin-top:auto;padding:10px 8px 4px;font-size:10.5px;color:var(--dim2);
+    border-top:1px solid var(--line2);line-height:1.6}
+
+  /* ── 右侧内容 ── */
+  .main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+  .top{height:56px;flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:0 20px;
+    border-bottom:1px solid var(--line);-webkit-app-region:drag}
+  .top h2{margin:0;font-size:16px;font-weight:700;letter-spacing:.3px}
+  .top .sp{flex:1 1 auto}
+  .tbtn.wide{width:auto;padding:0 11px;font-size:11.5px;gap:4px}
+  .tbtn{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+    color:var(--fg);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;
+    -webkit-app-region:no-drag}
+  .tbtn:hover{border-color:rgba(var(--t-accent-rgb),.5);background:var(--accentbg)}
+  .scroll{flex:1 1 auto;overflow-y:auto;padding:16px 20px 20px}
+  .scroll::-webkit-scrollbar{width:9px}
+  .scroll::-webkit-scrollbar-thumb{background:rgba(140,168,205,.22);border-radius:5px}
+  .page{display:none}
+  .page.on{display:block}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+  .card-hd{padding:14px 18px 4px;font-size:12px;color:var(--dim2);letter-spacing:.4px}
+  .srow{display:flex;align-items:center;gap:22px;padding:15px 18px;flex-wrap:wrap}
+  .srow + .srow{border-top:1px solid var(--line2)}
+  .srow.col{display:block}
+  .srow.col .srowhead{display:flex;align-items:flex-start;gap:22px}
+  .stx{flex:1 1 260px;min-width:0}
+  .stx b{display:block;font-size:13px;font-weight:600;margin-bottom:4px;letter-spacing:.2px}
+  .stx p{margin:0;font-size:11.5px;color:var(--dim);line-height:1.55}
+  .sctl{flex:0 1 auto;display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap;max-width:100%}
+  .sctl input[type=text],.sctl input[type=password]{width:340px;max-width:100%}
+  .sctl select{width:210px;max-width:100%}
+  .bigval{font-size:19px;font-weight:700;color:var(--t-accent-soft);font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
+  /* v1.9.26：悬浮球头像预览 */
+  .ballprev{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .ballprev-dot{width:46px;height:46px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 34%,#2b3440,#151a21 72%);border:1px solid rgba(255,255,255,.18);font-size:27px;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+  .ballprev-dot img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+  .ballprev-dot .shlogo{font-size:15px;font-weight:800;color:rgba(255,255,255,.55);letter-spacing:.5px}
+  .ballprev .hint{font-size:11px;color:var(--dim2)}
+  .brandlogo-prev{width:38px;height:38px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#0b1420;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .brandlogo-prev img{width:100%;height:100%;object-fit:cover;display:block}
+  /* v1.9.28：在线头像库 / 裁切弹窗 */
+  .ballonline{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line2)}
+  .ballonline-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ballonline-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+  .ballonline-item{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);overflow:hidden;cursor:pointer;background:#1a2029;padding:0;flex:0 0 auto;transition:transform .12s,border-color .12s}
+  .ballonline-item:hover{border-color:var(--accent);transform:scale(1.06)}
+  .ballonline-item img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+  .ballonline-item.loading{opacity:.45}
+  #ballCropCanvas{display:block;cursor:grab}
+  .ag-grp{flex:0 0 100%;font-size:11px;color:var(--dim2);margin:4px 0 2px;letter-spacing:.3px}
+
+  /* 开关 */
+  .sw{width:44px;height:24px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.09);position:relative;cursor:pointer;padding:0;flex:0 0 auto;
+    transition:background .16s,border-color .16s}
+  .sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#cbd5e1;
+    transition:left .16s,background .16s}
+  .sw.on{background:rgba(var(--t-accent2-rgb),.85);border-color:rgba(var(--t-accent-rgb),.85)}
+  .sw.on i{left:23px;background:#08131a}
+
+  /* 分段档位 */
+  .seg{display:flex;gap:3px;padding:3px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
+  .seg b{min-width:46px;text-align:center;padding:5px 9px;border-radius:7px;font-size:11.5px;font-weight:500;
+    color:var(--dim);cursor:pointer;transition:background .12s,color .12s}
+  .seg b:hover{color:var(--fg)}
+  .seg b.on{background:var(--accentbg);color:var(--t-accent-soft);box-shadow:inset 0 0 0 1px rgba(var(--t-accent-rgb),.35)}
+  .seg.off{opacity:.38;pointer-events:none}
+
+  /* 滑块 */
+  .sliderline{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .sliderline .end{font-size:10.5px;color:var(--dim2);flex:0 0 auto}
+  input[type=range]{-webkit-appearance:none;appearance:none;flex:1 1 auto;height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--accent2) 0 var(--p,50%),rgba(255,255,255,.13) var(--p,50%) 100%);
+    outline:none;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:#f0fdfa;border:2px solid var(--accent2);box-shadow:0 0 0 4px rgba(var(--t-accent2-rgb),.16)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .chip{height:28px;padding:0 13px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);
+    color:var(--dim);font-size:11.5px;cursor:pointer;font-family:inherit}
+  .chip:hover{color:var(--fg);border-color:rgba(var(--t-accent-rgb),.4)}
+  .chip.on{border-color:rgba(var(--t-accent-rgb),.6);background:var(--accentbg);color:var(--t-accent-soft)}
+  .chips .sp{flex:1 1 auto}
+
+  /* 表单控件 */
+  input[type=text],input[type=password],select{height:32px;border-radius:9px;border:1px solid var(--line);
+    background:#0c1219;color:var(--fg);padding:0 10px;font-size:12.5px;outline:none;user-select:text;
+    font-family:inherit;min-width:0}
+  input[type=text]:focus,input[type=password]:focus,select:focus{border-color:rgba(var(--t-accent-rgb),.55);
+    box-shadow:0 0 0 3px rgba(var(--t-accent2-rgb),.1)}
+  select{min-width:180px;cursor:pointer}
+  select option{background:var(--card2);color:var(--fg)}
+  .btn{height:32px;padding:0 15px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+    color:var(--fg);font-size:12.5px;cursor:pointer;font-family:inherit;flex:0 0 auto}
+  .btn:hover{border-color:rgba(var(--t-accent-rgb),.45);background:var(--accentbg)}
+  .btn.primary{border-color:rgba(var(--t-accent-rgb),.55);background:rgba(var(--t-accent2-rgb),.2);color:var(--t-accent-soft)}
+  .ibox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .ibox input[type=text],.ibox input[type=password]{flex:1 1 auto;min-width:150px}
+  .msg{font-size:11px;color:var(--dim);line-height:1.5}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)}
+  .note{font-size:11px;color:var(--dim2);line-height:1.6;padding:0 2px}
+  .tag{font-size:11px;color:#9fb0c2;padding:4px 10px;border-radius:7px;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);white-space:nowrap}
+  /* v1.8.52：设置页里两套增强配置的分组标题 */
+  .grp-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 2px;padding:0 2px}
+  .grp-hd span{font-size:12.5px;font-weight:600;color:var(--txt,#e7edf5);letter-spacing:.3px}
+  .grp-hd em{font-style:normal;font-size:11px;color:var(--dim2)}
+
+  /* 功能展示列表 */
+  .fnrow{display:flex;align-items:center;gap:10px;padding:7px 11px;border:1px solid var(--line);
+    border-radius:9px;margin:6px 0;background:rgba(0,0,0,.18);cursor:grab}
+  .fnrow.dragging{opacity:.5;border-style:dashed}
+  .fnrow .handle{color:var(--dim2);cursor:grab;font-size:14px;letter-spacing:-2px;line-height:1}
+  .fnrow .fnic{width:24px;height:24px;border-radius:7px;background:var(--accentbg);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 auto}
+  .fnrow .fnname{flex:1 1 auto;font-size:12.5px}
+  input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent2);cursor:pointer;flex:0 0 auto}
+
+  /* ── v1.8.30：运行日志改成 ComfyUI 控制台那样 ────────────────────
+     一行 = 时间 + 级别 + 正文，等宽字体；进度行（25%|███| 1/4 [00:13<00:40]）
+     原样显示，靠等宽字自然对齐。 */
+  .logcard{padding:0;overflow:hidden}
+  .logbar{display:flex;align-items:center;gap:7px;padding:8px 12px;border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,.018);flex-wrap:nowrap}
+  .logsrc{flex:1 1 auto;min-width:0;font-size:11px;color:var(--dim2);
+    font-family:Consolas,"Courier New",monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .logsrc b{color:var(--dim);font-weight:400}
+  .logbox{height:calc(100vh - 268px);min-height:240px;overflow-y:auto;padding:6px 0 14px;
+    background:#080c11;font-family:Consolas,"Courier New",monospace;font-size:11.5px;line-height:1.66}
+  .logbox::-webkit-scrollbar{width:9px}
+  .logbox::-webkit-scrollbar-track{background:transparent}
+  .logbox::-webkit-scrollbar-thumb{background:rgba(140,168,205,.2);border-radius:5px}
+  .logbox::-webkit-scrollbar-thumb:hover{background:rgba(var(--t-accent-rgb),.4)}
+  .logline{display:flex;padding:0 12px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .logline:hover{background:rgba(255,255,255,.04)}
+  .logline .lt{flex:0 0 60px;color:#46525f;font-variant-numeric:tabular-nums;user-select:none}
+  .logline .lv{flex:0 0 40px;color:#4e5b6b;letter-spacing:.2px;user-select:none}
+  .logline .tx{flex:1 1 auto;color:#b3c0cf;min-width:0}
+  .logline.warn .lv{color:#c79a3f}
+  .logline.warn .tx{color:#d8bb77}
+  .logline.err .lv{color:#e06b6b}
+  .logline.err .tx{color:#e9a0a0}
+  .logline.prog .lt{color:#2f6f66}
+  .logline.prog .lv{color:var(--t-accent-dimtext)}
+  .logline.prog .tx{color:var(--accent)}
+  .logline.ok .lv{color:var(--t-accent-dimtext)}
+  .logline.ok .tx{color:var(--t-accent-soft)}
+  .logline.busy .lv{color:var(--t-accent-dimtext)}
+  .logline.busy .tx{color:var(--t-accent-soft)}
+  .logline.eng .lv{color:#3a4653}
+  .logempty{color:var(--dim2);text-align:center;padding:46px 0;font-family:"Microsoft YaHei",sans-serif}
+  .logempty span{display:block;font-size:11px;margin-top:6px;color:#5a6676}
+  .btn.tiny{padding:5px 10px;font-size:11.5px;border-radius:7px}
+  .logbar .seg.smini{display:flex;gap:0;padding:0;border:1px solid var(--line);border-radius:7px;
+    overflow:hidden;flex:0 0 auto;background:rgba(0,0,0,.22)}
+  .logbar .seg.smini b{padding:5px 8px;font-size:10.5px;font-weight:400;min-width:0;border-radius:0;
+    color:var(--dim2);cursor:pointer;box-shadow:none}
+  .logbar .seg.smini b.on{background:var(--accentbg);color:var(--accent);box-shadow:none}
+  .logbar .btn.tiny{height:27px;padding:0 9px;font-size:11px;flex:0 0 auto;border-radius:7px}
+
+  .foot{flex:0 0 auto;border-top:1px solid var(--line);padding:11px 20px;display:flex;align-items:center;gap:10px;
+    background:rgba(10,14,20,.6)}
+  .foot .sp{flex:1 1 auto}
+  .kbd{display:inline-block;padding:1px 6px;border-radius:5px;border:1px solid var(--line);
+    background:rgba(255,255,255,.05);font-size:10.5px;color:var(--dim);margin:0 2px}
+  /* 窗口拉窄（<820）时行内改成上下排：说明在上面，控件占满一行，文字不被挤成条 */
+  @media (max-width:820px){
+    .srow{display:block}
+    .srow .stx{margin-bottom:10px}
+    .sctl input[type=text],.sctl input[type=password],.sctl select{width:100%}
+    .srow.col .srowhead{display:block}
+    .srow.col .sctl{margin-top:8px}
+    .side{width:196px;flex:0 0 196px}
+  }
+
+  /* v1.9.13：提示词优化页 —— 影响范围表 / 版本号卡片 / 测试按钮 */
+  .wftable{width:100%;border-collapse:collapse;margin:2px 0 0;font-size:11.5px;color:var(--dim)}
+  .wftable th{text-align:left;font-weight:600;color:var(--dim2);font-size:11px;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .wftable td{padding:7px 10px;border-bottom:1px solid var(--line2);vertical-align:top;line-height:1.55}
+  .wftable td b{color:var(--fg);font-weight:600}
+  .wftable th:first-child,.wftable td:first-child{padding-left:18px}
+  .wftable tr:last-child td{border-bottom:none}
+  .wftable code,.note code{font-family:Consolas,monospace;font-size:10.5px;color:var(--t-accent-soft);background:rgba(var(--t-accent-rgb),.08);padding:1px 5px;border-radius:4px}
+  .sidever{display:block;margin-top:6px;color:#7d8ea3;font-size:10.5px;line-height:1.55}
+  .vergrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;padding:2px 18px 12px}
+  .verbox{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.02)}
+  .verbox i{display:block;font-style:normal;font-size:10.5px;color:var(--dim2);margin-bottom:3px}
+  .verbox b{font-size:13px;color:var(--fg);letter-spacing:.3px}
+  .fieldnum{display:inline-block;min-width:18px;padding:0 5px;margin-right:5px;border-radius:5px;font-size:10.5px;font-weight:600;color:var(--accent);background:var(--accentbg);border:1px solid var(--accent);text-align:center}
+
+  /* v1.9.16：界面主题选择器 */
+  .theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:9px;padding:6px 18px 10px}
+  .tcard{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;
+    border:1px solid var(--line);background:rgba(255,255,255,.025);cursor:pointer;color:var(--fg);
+    transition:border-color .15s,background .15s,transform .08s;font-family:inherit}
+  .tcard:hover{border-color:var(--accent);background:var(--accentbg)}
+  .tcard.on{border-color:var(--accent);background:var(--accentbg);box-shadow:0 0 0 1px var(--accent) inset}
+  .tsw{width:34px;height:34px;border-radius:11px;flex:0 0 auto;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
+  .tsw i{position:absolute;right:4px;bottom:4px;width:12px;height:12px;border-radius:50%;box-shadow:0 0 6px rgba(0,0,0,.35)}
+  .tname{display:block;font-size:12.5px;font-weight:600;letter-spacing:.2px}
+  .tdesc{display:block;font-size:10.5px;color:var(--dim);margin-top:2px;line-height:1.35}
+  .tcard.on .tname::after{content:' ✓';color:var(--accent);font-weight:700}
+
+  /* v1.9.17：壁纸选择格 */
+  .wp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;padding:6px 18px 10px}
+  .wp-card{position:relative;height:64px;border-radius:10px;border:1px solid var(--line);overflow:hidden;cursor:pointer;background-size:cover;background-position:center;background-color:#111}
+  .wp-card span{position:absolute;left:0;right:0;bottom:0;padding:2px 6px;font-size:10px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.72));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wp-card.on{outline:2px solid var(--accent);outline-offset:1px}
+  .wp-card .wp-del{position:absolute;right:4px;top:4px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.62);color:#fff;font-size:13px;font-weight:700;cursor:pointer;padding:0;z-index:2;display:flex;align-items:center;justify-content:center;line-height:1}
+  .wp-card .wp-del:hover{background:#ef4444}
+</style>
+  <link rel="stylesheet" href="theme.css">
+  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+</head>
+<body class="page-settings">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo"><img id="brandLogoImg" src="brand-icon.png" data-brand-logo data-default="brand-icon.png" alt="帅虎AIGC"></div>
+      <div class="nm"><b>帅虎AIGC</b><span>设置</span></div>
+    </div>
+    <nav class="nav" id="nav">
+            <button data-page="license" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8.5" cy="12" r="3.2"/><path d="M11.7 12H21M17.5 12v3.2M14 12v2.4"/></svg>激活授权</button>
+      <button data-page="ui"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>界面与浮窗</button>
+      <button data-page="api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>API 设置</button>
+      <button data-page="image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M4 18l5-4 4 3 3-2 4 3"/></svg>图像编辑</button>
+      <button data-page="fns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>功能展示</button>
+      <button data-page="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>提示词优化</button>
+      <button data-page="apigen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M7.5 14.5l2.4-4.2 1.9 2.9 1.6-2 2.1 3.3"/><circle cx="9" cy="9.2" r=".9"/></svg>通用 API</button>
+      <button data-page="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 13a5 5 0 007 0l2-2a5 5 0 00-7-7l-1 1"/><path d="M14 11a5 5 0 00-7 0l-2 2a5 5 0 007 7l1-1"/></svg>后端连接</button>
+      <button data-page="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h10"/></svg>运行日志</button>
+      <button data-page="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8.2v.2"/></svg>关于</button>
+    </nav>
+    <div class="sidefoot">设置即时生效<br>浮窗与 PS 面板共用同一份配置<span class="sidever" id="sideVer">浮窗 v1.9.45 · 插件读取中…</span></div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <h2 id="pageTitle">界面与浮窗</h2>
+      <span class="sp"></span>
+      <button class="tbtn wide" id="foldAllBtn" title="收起 / 展开当前页全部大项">全部收起</button>
+      <button class="tbtn" id="close" title="关闭">✕</button>
+    </header>
+
+    <div class="scroll">
+      <!-- 界面与浮窗 -->
+      <section class="page" data-page="ui">
+        <!-- v1.9.81：界面语言（多国语言，桌面浮窗 / 菜单 / PS 插件面板同步） -->
+        <div class="card">
+          <div class="srow">
+            <div class="stx"><b>界面语言</b><p>设置窗、浮窗、菜单与 PS 插件面板同步切换界面按钮与菜单；部分长篇说明仍保留中文。</p></div>
+            <div class="sctl"><select id="uiLang" data-no-i18n style="width:190px"></select><span class="msg" id="uiLangMsg"></span></div>
+          </div>
+        </div>
+        <!-- v1.9.16：界面主题（色调） -->
+        <div class="grp-hd" style="margin-top:2px"><span>界面主题 · 色调</span><em>浮窗 / 菜单 / 词库 / 历史 / 画框 / 设置窗整套换色；图标线条与悬停光晕跟着主题走，点一下立即生效并记住</em></div>
+        <div class="card">
+          <div class="theme-grid" id="themeGrid"></div>
+          <p class="note" id="themeNote" style="margin:0;padding:0 18px 12px">默认是极夜青；女士可用「樱粉」，男士可用「曜石蓝」，时尚用「紫夜」，科技用「电光」，中国风用「墨金」（暖墨底 + 鎏金朱砂）。切换后立即生效，所有浮窗类窗口同步变化。</p>
+        </div>
+        <!-- v1.9.17：外观细节（颜色/透明度/字体/字重/按钮/图标） -->
+        <div class="grp-hd"><span>外观细节</span><em>自定义颜色、色调浓度、窗口不透明度、字体、字重、按钮与图标样式、历史窗贴边收起；改完即时生效</em></div>
+        <div class="card">
+          <div class="srow">
+            <div class="stx"><b>品牌 LOGO</b><p>更换设置窗左上角和 PS 插件面板左上角的 LOGO（选方形 PNG/JPG，自动缩到 128×128 保存）；「恢复默认 LOGO」一键回到帅虎AIGC 原版图标。PS 插件面板需重启 PS 或重新打开面板后显示新 LOGO。</p></div>
+            <div class="sctl"><span class="brandlogo-prev"><img id="brandLogoPrev" src="brand-icon.png" alt="LOGO 预览"></span><button class="btn" id="brandLogoPick">更换 LOGO…</button><button class="btn" id="brandLogoReset">恢复默认 LOGO</button><input type="file" id="brandLogoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden><span class="msg" id="brandLogoMsg"></span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="srow">
+            <div class="stx"><b>自定义主题色</b><p>用取色器挑一个颜色，自动生成整套同色调主题（背景、边框、高亮、图标一起变）；选色即切到「自定义」。</p></div>
+            <div class="sctl"><input type="color" id="thCustom" value="#5eead4" title="自定义主题色" style="width:46px;height:30px;padding:0;border:none;background:none;cursor:pointer"><span class="msg" id="thCustomMsg"></span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>主题色调浓度</b><p>觉得主题色太浓/太艳就调小：只降低颜色饱和度，不改布局和文字可读性。</p></div>
+            <div class="sctl"><input type="range" id="thTone" min="30" max="100" step="5" value="100" style="width:180px"><span class="bigval" id="thToneVal">100%</span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>设置窗 / 历史窗 背景不透明度</b><p>调小后设置窗和历史窗（含历史卡片、标题栏、工具栏、收缩条）一起变半透明，能透出后面的桌面或壁纸；拖动即时生效并记住。</p></div>
+            <div class="sctl"><input type="range" id="thWinAlpha" min="30" max="100" step="5" value="100" style="width:180px"><span class="bigval" id="thWinAlphaVal">100%</span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>说明文字（灰色小字）颜色 / 亮度</b><p>设置页和历史窗里那些灰色说明小字压在壁纸上看不清时，可以在这里改颜色，或把「亮度」往右拉（越往右越白）；不调整时跟随主题，开壁纸会自动提亮一档并加暗色描边。</p></div>
+            <div class="sctl"><input type="color" id="thDimColor" value="#9aa8ba" title="说明文字颜色" style="width:46px;height:30px;padding:0;border:none;background:none;cursor:pointer"><input type="range" id="thDimBright" min="0" max="100" step="5" value="0" style="width:130px"><span class="bigval" id="thDimBrightVal" style="min-width:54px">0%</span><button class="btn" id="thDimReset">恢复默认</button></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>字体</b><p>整套界面的字体族：苹果系统风格（SF Pro / 苹方，Windows 自动回退到微软雅黑）、微软雅黑 UI、宋体衬线。</p></div>
+            <div class="sctl"><select id="apFont"><option value="">默认（微软雅黑）</option><option value="apple">苹果系统风格（SF Pro / 苹方）</option><option value="yahei">微软雅黑 UI</option><option value="song">宋体 / 衬线</option></select></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>字体粗细</b><p>整窗字重。</p></div>
+            <div class="sctl"><select id="apWeight"><option value="">常规</option><option value="light">细体</option><option value="medium">中等</option><option value="bold">加粗</option></select></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>按钮样式</b><p>设置窗里所有按钮的造型。</p></div>
+            <div class="sctl"><select id="apBtn"><option value="">默认圆角</option><option value="apple">苹果胶囊</option><option value="outline">极简描边</option><option value="glass">玻璃拟态</option></select></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>图标按钮样式</b><p>浮窗 / 菜单 / 设置窗里的图标按钮（.iconbtn）造型。</p></div>
+            <div class="sctl"><select id="apIcon"><option value="">默认（圆角方）</option><option value="round">圆形</option><option value="square">小圆角</option><option value="solid">强调色填充</option></select></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>历史窗拖到屏幕边缘自动收起</b><p>开：把「历史跑图结果」窗口拖到屏幕左/右边缘就收成一条「任务列表」竖条，鼠标移上去/点一下展开，移开又自动收起；关：只用手动收起按钮。</p></div>
+            <div class="sctl"><button class="sw on" id="apHistDockSw" title="开启 / 关闭"><i></i></button><input type="checkbox" id="apHistDock" hidden></div>
+          </div>
+          <!-- v1.9.24：浮窗可读性 / 播放键 / 悬浮球 -->
+          <div class="srow">
+            <div class="stx"><b>浮窗文字加粗 + 描边</b><p>壁纸较亮时给浮窗文字/占位符/胶囊加粗并加一层暗色描边，字更清楚。</p></div>
+            <div class="sctl"><button class="sw on" id="apTextStrongSw" title="开启 / 关闭"><i></i></button><input type="checkbox" id="apTextStrong" hidden></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>浮窗图标颜色</b><p>覆盖浮窗顶部图标按钮的线条颜色（默认跟随主题）；点「恢复默认」回到跟随主题。</p></div>
+            <div class="sctl"><input type="color" id="apIconColor" value="#ffffff" title="浮窗图标颜色" style="width:46px;height:30px;padding:0;border:none;background:none;cursor:pointer"><button class="btn" id="apIconColorReset">恢复默认</button></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>浮窗按钮底色 / 透明度</b><p>壁纸模式下浮窗里图标按钮和「扩图 / 2K / 1」等胶囊按钮背后那层深色玻璃底的颜色与不透明度；没开壁纸时改这里也会生效。不透明度调到 0 就是完全透明只剩图标/文字。</p></div>
+            <div class="sctl"><input type="color" id="apCtlBg" value="#080c12" title="浮窗按钮底色" style="width:46px;height:30px;padding:0;border:none;background:none;cursor:pointer"><input type="range" id="apCtlAlpha" min="0" max="100" step="2" value="58" style="width:150px"><span class="bigval" id="apCtlAlphaVal" style="min-width:54px">58%</span><button class="btn" id="apCtlReset">恢复默认</button></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>播放键样式</b><p>跑图键（绿色圆形按钮）配色：默认绿色 / 跟随主题色 / 随壁纸主色（自动取壁纸最鲜亮的主色）/ 自定义颜色。</p></div>
+            <div class="sctl"><select id="apPlay" style="width:150px"><option value="">默认绿色</option><option value="theme">跟随主题色</option><option value="wall">随壁纸主色</option><option value="custom">自定义颜色</option></select><input type="color" id="apPlayColor" value="#22c55e" title="播放键自定义颜色" style="width:46px;height:30px;padding:0;border:none;background:none;cursor:pointer"></div>
+          </div>
+          <div class="srow col">
+            <div class="srowhead">
+              <div class="stx"><b>悬浮球样式（右键收成圆球时）</b><p>默认是 SH 标志；可换成 🐱🐶🐰🦊🐼🌸🐥 这些小头像，或上传一张自己的头像图片（圆形裁切显示）。下面有当前效果的预览。</p></div>
+              <div class="sctl"><select id="apBall" style="width:150px"><option value="sh">默认 帅虎图标</option><option value="cat">🐱 小猫咪</option><option value="dog">🐶 小狗狗</option><option value="rabbit">🐰 小兔兔</option><option value="fox">🦊 小狐狸</option><option value="panda">🐼 熊猫</option><option value="flower">🌸 樱花</option><option value="chick">🐥 小鸡</option><option value="img">自定义头像图片…</option></select><button class="btn" id="apBallUpload">上传头像</button><button class="btn" id="apBallCrop">裁切头像</button></div>
+            </div>
+            <div class="ballprev"><span class="ballprev-dot" id="apBallPrev" title="悬浮球预览"></span><span class="hint">← 右键收成圆球后的实际样子（预览）</span><span class="msg" id="apBallMsg"></span></div>
+            <div class="ballonline">
+              <div class="ballonline-hd"><span class="hint">在线头像库（点一个下载并设为悬浮球头像，不满意可再点「裁切头像」微调）：</span>
+                <select id="apBallOnlineStyle" style="width:140px"><option value="fun-emoji">😊 可爱表情</option><option value="bottts">🤖 机器人</option><option value="adventurer">🧑‍🚀 卡通探险家</option><option value="big-ears">🐻 大耳朵萌物</option><option value="thumbs">👍 圆滚滚小人</option><option value="lorelei">🎨 手绘人像</option><option value="pixel-art">👾 像素风</option><option value="croodles">✏️ 涂鸦萌脸</option><option value="notionists">🖋 极简线稿</option><option value="shapes">🔷 几何图形</option></select>
+                <button class="btn" id="apBallOnlineRefresh">换一批</button>
+              </div>
+              <div class="ballonline-grid" id="apBallOnlineGrid"></div>
+              <div class="hint" style="margin-top:7px">小头像支持 GIF / 动态 WebP：直接「上传头像」就自动播放；在线裁切/头像库是静态图（裁切会存成 PNG）。</div>
+            </div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>悬浮球小动画</b><p>给圆球/头像加一点动效：呼吸、上下浮动或旋转。跑图时圆球外圈自带旋转进度环，这里没选动画时头像也会自动跳动。</p></div>
+            <div class="sctl"><select id="apBallAnim" style="width:150px"><option value="">无</option><option value="pulse">呼吸</option><option value="bob">上下浮动</option><option value="spin">旋转</option></select></div>
+          </div>
+        </div>
+
+        <!-- v1.9.17：自定义壁纸；v1.9.49：壁纸源网址 / 刷新换一批 / 缩放与位置 / 下载目录管理 -->
+        <div class="grp-hd"><span>壁纸（浮窗 / 设置窗 / 历史窗）</span><em>内置 + 本地上传 + 图片链接 + 在线图库；可调压暗、缩放和上下左右位置</em></div>
+        <div class="card">
+          <div class="wp-grid" id="wpGrid"></div>
+          <div class="srow">
+            <div class="stx"><b>本地上传 / 图片链接</b><p>本地上传：从本机选一张图片；图片链接：粘贴任意 https 图片地址，点「应用链接」。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><button class="btn" id="wpUpload">本地上传…</button><input type="text" id="wpUrl" placeholder="https://…/wallpaper.jpg" style="width:200px"><button class="btn" id="wpUrlApply">应用链接</button><button class="btn" id="wpClear">清除壁纸</button></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>在线更多壁纸</b><p>默认必应每日一图：点「加载在线壁纸」拉取 16 张缩略图，点喜欢的缩略图就会下载 1920×1080 高清图并直接应用（存到 desktop\wallpapers\_online，离线也能用）。点「刷新换一批」换下一批壁纸。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><button class="btn" id="wpOnlineLoad">加载在线壁纸</button><button class="btn" id="wpOnlineRefresh">刷新换一批</button><button class="btn" id="wpOpenDir">打开下载目录</button><span class="msg" id="wpOnlineMsg"></span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>壁纸源网址 / 图库</b><p>默认是必应每日一图接口；点下面快捷按钮可切到必应图库的「美女壁纸」「机车壁纸」，也可以粘贴自己的图库接口网址（返回的 JSON 数组/对象里带图片链接：url / img / src / image / thumb / full 等字段都能自动识别）。「刷新换一批」会翻到下一批。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><button class="btn" id="wpSrcPresetDaily">必应每日一图</button><button class="btn" id="wpSrcPresetBeauty">美女壁纸（必应图库）</button><button class="btn" id="wpSrcPresetMoto">机车壁纸（必应图库）</button><input type="text" id="wpOnlineSrc" placeholder="https://www.bing.com/HPImageArchive.aspx?format=js&amp;idx=0&amp;n=8&amp;mkt=zh-CN" style="width:320px" spellcheck="false"><button class="btn" id="wpOnlineSrcSave">保存源</button><button class="btn" id="wpOnlineSrcReset">恢复默认必应</button></div>
+          </div>
+          <div class="wp-grid" id="wpOnlineGrid" style="display:none"></div>
+          <div class="srow">
+            <div class="stx"><b>已下载的在线壁纸</b><p>在线下载过的壁纸都在这里：点缩略图直接应用，点右上角 <b>×</b> 删除不用的（删除正在用的会自动清除壁纸）。也可以点「打开下载目录」在资源管理器里自己管理。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><span class="msg" id="wpDlMsg"></span><button class="btn" id="wpOpenDir2">打开下载目录</button><button class="btn" id="wpDlRefresh">刷新列表</button></div>
+          </div>
+          <div class="wp-grid" id="wpDlGrid" style="display:none"></div>
+          <div class="srow">
+            <div class="stx"><b>壁纸压暗（遮罩）</b><p>越高壁纸越暗、文字越清楚；0% 为原图亮度。开壁纸后卡片自动半透明透出壁纸。</p></div>
+            <div class="sctl"><input type="range" id="wpDim" min="0" max="80" step="5" value="32" style="width:180px"><span class="bigval" id="wpDimVal">32%</span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>壁纸缩放</b><p>100% 为铺满；浮窗较宽、壁纸上下被裁掉时，可放大后再用下面「上下位置」挑想露出的部分（浮窗 / 设置窗 / 历史窗同时生效）。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><input type="range" id="wpZoom" min="100" max="250" step="5" value="100" style="width:180px"><span class="bigval" id="wpZoomVal">100%</span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>壁纸上下位置</b><p>0% 智能对准（竖图自动对准眼睛/脸部，横图偏上保留人物头部）；正数把画面往下移、露出更上面的头部/天空，负数往上移、露出下部（±100%）。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><input type="range" id="wpPosY" min="-100" max="100" step="5" value="0" style="width:180px"><span class="bigval" id="wpPosYVal">0%</span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>壁纸左右位置</b><p>0% 居中；负数往左移、正数往右移（最大 ±100%）。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><input type="range" id="wpPosX" min="-100" max="100" step="5" value="0" style="width:180px"><span class="bigval" id="wpPosXVal">0%</span><button class="btn" id="wpPosReset">重置缩放与位置</button></div>
+          </div>
+          <p class="note" id="wpMsg" style="padding:0 18px 12px"></p>
+        </div>
+
+        <!-- v1.9.54：启动画面可自己更换 -->
+        <div class="card">
+          <div class="card-hd">启动画面（开机动画）</div>
+          <div class="srow">
+            <div class="stx"><b>自己更换启动动画 / 图片</b><p>素材放在 desktop\splash_anim，优先级：<b>splash.mp4</b>（AI 视频 / 任意 MP4，启动时自动抽前 6 秒按 15fps 播放，首次启动多等 1~2 秒抽帧，之后走缓存）＞ <b>splash.gif</b>（GIF 动图）＞ <b>frame_*.png</b>（逐帧 PNG，默认女人骑虎 16 帧，可增删/覆盖）＞ <b>splash.png / splash.jpg</b>（静态图）。放一个对应文件进去就会覆盖默认动画，改完下次启动生效。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><button class="btn" id="openSplashDir">打开启动画面素材目录</button><span class="msg" id="splashDirMsg"></span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="srow col">
+            <div class="srowhead">
+              <div class="stx"><b>界面显示比例</b><p>统一调整 Prompt Bar 与浮动菜单的显示大小，拖动即生效。</p></div>
+              <div class="sctl"><span class="bigval" id="zoomVal">100%</span></div>
+            </div>
+            <div class="sliderline">
+              <span class="end">70%</span>
+              <input type="range" id="panelZoom" min="70" max="125" step="5" value="100">
+              <span class="end">125%</span>
+            </div>
+            <div class="chips" id="zoomChips">
+              <button class="chip" data-z="75">75%</button>
+              <button class="chip" data-z="85">85%</button>
+              <button class="chip" data-z="100">100%</button>
+              <button class="chip" data-z="110">110%</button>
+              <button class="chip" data-z="125">125%</button>
+              <span class="sp"></span>
+              <button class="btn" id="resetZoom">重置比例</button>
+              <span class="msg" id="zoomMsg"></span>
+            </div>
+          </div>
+          <div class="srow col">
+            <div class="srowhead">
+              <div class="stx"><b>浮窗底色不透明度</b><p>只调浮窗底色，文字不受影响。调小可以透出手绘画布。</p></div>
+              <div class="sctl"><span class="bigval" id="alphaVal">100%</span></div>
+            </div>
+            <div class="sliderline">
+              <span class="end">20%</span>
+              <input type="range" id="panelAlpha" min="20" max="100" step="5" value="100">
+              <span class="end">100%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="srow">
+            <div class="stx"><b>显示选区浮条</b><p>开（默认）：在 Photoshop 里画选区时自动浮出「创成填充 / 移去」长条；关：完全不显示这条浮条，设置即时生效并记住。</p></div>
+            <div class="sctl"><button class="sw on" id="selBarSw" title="开启 / 关闭"><i></i></button><input type="checkbox" id="selBarHidden" hidden><span class="msg" id="selBarMsg"></span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>显示桌面浮窗</b><p>开（默认）：显示桌面浮窗，PS 插件唤起时也会弹出；关：隐藏桌面浮窗，只留选区浮条，启动或插件唤起时都不再自动弹出（设置即时生效并记住；托盘图标仍可临时显示）。</p></div>
+            <div class="sctl"><button class="sw on" id="floatSw" title="开启 / 关闭"><i></i></button><input type="checkbox" id="floatVisHidden" hidden><span class="msg" id="floatVisMsg"></span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>选区常显（不抢 PS 焦点）</b><p>开（默认）：点桌面浮窗时 Photoshop 保持前台，PS 里的虚线选区（蚂蚁线）不会消失；只有点输入框/下拉框打字时才临时聚焦，打完或点别处自动把焦点还给 PS。关：旧行为（点浮窗会抢走 PS 焦点，选区虚线消失）。原来在浮窗顶栏的按钮已挪到这里。</p></div>
+            <div class="sctl"><button class="sw on" id="noFocusSw" title="开启 / 关闭"><i></i></button><input type="checkbox" id="noFocusHidden" hidden><span class="msg" id="noFocusMsg"></span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>在功能菜单里显示 SD 区（SD 皮肤修图）</b><p>开（默认）：所有版本（API 版 / 豆包版 / 本地版 / Mac 版）的功能菜单里都显示「SD 皮肤修图」入口，并可用它的参数；关：隐藏 SD 区入口（不常用可关掉让菜单更清爽）。</p></div>
+            <div class="sctl"><button class="sw on" id="sdShowSw" title="开启 / 关闭"><i></i></button><input type="checkbox" id="sdShowHidden" hidden></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>唤起桌面浮窗</b><p>PS 启动时插件只在后台运行，不会弹大面板；浮窗被关掉后可以从这里重新叫出来，也可以从托盘图标恢复。</p></div>
+            <div class="sctl"><button class="btn primary" id="showFloat">唤起浮窗</button><span class="msg" id="floatMsg"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- v1.9.73：API 设置（阿里云百炼 / 通用 API 中转站）—— 所有对外 API 密钥集中在这一页 -->
+      <section class="page" data-page="api">
+        <style>
+          .apicard{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px 20px 16px;margin-bottom:16px}
+          .apihd{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+          .apihd .bar{width:3px;height:18px;border-radius:2px;background:#60a5fa}
+          .apihd b{font-size:16px;color:var(--fg)}
+          .apipill{font-size:12px;color:#94a3b8;margin-left:4px}
+          .apipill.ok{color:#86efac}
+          .apidesc{color:#94a3b8;font-size:12.5px;line-height:1.7;margin:2px 0 8px}
+          .apilinks{display:flex;gap:18px;margin:6px 0 12px;flex-wrap:wrap}
+          .apilinks a,.apilinks button{color:#7dd3fc;background:none;border:0;padding:0;font-size:13px;cursor:pointer;font-family:inherit;text-decoration:none}
+          .apilinks a:hover,.apilinks button:hover{text-decoration:underline;color:#bae6fd}
+          .apirow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+          .apiin{flex:1 1 320px;min-width:220px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--fg);padding:0 12px;font-size:13px;outline:none;font-family:inherit}
+          .apiin:focus{border-color:#60a5fa}
+          .apibtn{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--fg);font-size:13px;cursor:pointer;font-family:inherit;flex:0 0 auto}
+          .apibtn:hover{border-color:#60a5fa;color:#fff}
+          .apibtn.pri{background:#f8fafc;color:#0b1118;border-color:#f8fafc;font-weight:700}
+          .apibtn.pri:hover{background:#fff;color:#0b1118}
+          .apibtn.sm{height:32px;padding:0 10px;font-size:12px;border-radius:9px}
+          .apifield{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}
+          .apifield label{flex:0 0 84px;color:#94a3b8;font-size:12.5px}
+          .apihint{color:#64748b;font-size:12px;margin-top:8px;line-height:1.7}
+          .apimsg{font-size:12.5px;color:#93c5fd;margin-top:8px;min-height:16px}
+        </style>
+        <div class="apicard">
+          <div class="apihd"><span class="bar"></span><b>阿里云百炼</b><span class="apipill" id="apiDsPill">○ 读取中…</span></div>
+          <div class="apidesc">用于「提示词优化」——洗图增强、提示词增强、文生图提示词增强（千问提示词优化节点）。这里填一次，三处共用；模型名 / 接口地址 / 各区分开关仍在「提示词优化」页调整。</div>
+          <div class="apilinks"><button type="button" data-open="https://bailian.console.aliyun.com/">注册 / 登录 ↗</button><button type="button" data-open="https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota">获取 API 密钥 / 免费额度 ↗</button></div>
+          <div class="apirow">
+            <input class="apiin" type="password" id="apiDsKey" placeholder="粘贴阿里云百炼（DashScope）的 API 密钥" autocomplete="off">
+            <button class="apibtn" type="button" id="apiDsShow">显示</button>
+            <button class="apibtn pri" type="button" id="apiDsSave">保存密钥</button>
+          </div>
+          <div class="apihint">密钥只保存在本机 config/moss-enhance.json、prompt-enhance.json、t2i-enhance.json（三个文件写同一个 Key）；接口地址默认 https://dashscope.aliyuncs.com/compatible-mode/v1 ，默认模型 deepseek-v4.1-flash-1214。</div>
+          <div class="apimsg" id="apiDsMsg"></div>
+        </div>
+        <div class="apicard">
+          <div class="apihd"><span class="bar"></span><b>通用 API（OpenAI 兼容中转站）</b><span class="apipill" id="apiGenPill">○ 读取中…</span></div>
+          <div class="apidesc">用于「API 编辑（通用）」「API·创成式填充」「API·智能扩图」「API·打光预设」等云端模型区（nano-banana / gpt-image 等，按平台模型名调用）。任意 OpenAI 兼容中转站都行，默认填羽境地址。</div>
+          <div class="apilinks">
+            <button type="button" id="apiGenUseYJ">用羽境地址</button>
+            <button type="button" id="apiGenUseZZ">用 ZhenZhen AI 地址</button>
+            <button type="button" data-open="https://api.seedance.nz/pricing?capability=image-to-image">ZhenZhen AI 模型与价格 ↗</button>
+          </div>
+          <div class="apifield"><label>接口地址</label><input class="apiin" type="text" id="apiGenBase" placeholder="https://yjapi.yujing-ai.cn/v1" spellcheck="false"></div>
+          <div class="apifield"><label>API 密钥</label><input class="apiin" type="password" id="apiGenKey" placeholder="粘贴你在该中转站创建的 API 密钥" autocomplete="off"><button class="apibtn" type="button" id="apiGenShow">显示</button></div>
+          <div class="apifield"><label>默认模型</label><input class="apiin" type="text" id="apiGenModel" placeholder="例如 gpt-image-2.5-flare" spellcheck="false"><button class="apibtn pri" type="button" id="apiGenSave">保存密钥</button></div>
+          <div class="apihint">保存到本机 config/api-generic.json；更细的设置（拉取模型列表、自定义模型、上游协议）在「通用 API 编辑」页。</div>
+          <div class="apimsg" id="apiGenMsg"></div>
+        </div>
+        <div class="apicard">
+          <div class="apihd"><span class="bar"></span><b>豆包网页账号（免费出图）</b><span class="apipill" id="dbAcctPill"><span id="dbAcctDot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#94a3b8;margin-right:5px;vertical-align:middle"></span><span id="dbAcctState">读取中…</span></span></div>
+          <div class="apidesc">豆包区固定走豆包免费网页通道；登录、换号、账号池统一在这里操作，面板上不再放模型切换和登录入口。当前账号：<b id="dbAcctName">—</b></div>
+          <div class="apilinks">
+            <button type="button" id="dbAcctOpen">打开豆包登录窗口</button>
+            <button type="button" id="dbAcctRefresh">刷新状态</button>
+          </div>
+          <div class="apihint">状态圆点：绿色 = 已登录，橙色 = 请登录，黄色 = 正在扫码，灰色 = 后端未连。点「打开豆包登录窗口」用手机 豆包 / 飞书 App 扫码。</div>
+          <div class="apimsg" id="dbAcctMsg"></div>
+        </div>
+        <div class="apihint">提示：以后拆分「API 版 / 本地版」时，只用 API 的机器配好本页（百炼 + 通用 API 中转站）即可；本地版还需要 ComfyUI 与本地模型。改完点各卡的「保存密钥」即时生效，无需重启 PS。</div>
+      </section>
+
+      <!-- v0.1.0：激活授权（账号登录：用户名 + 密码；单设备在线） -->
+      <section class="page on" data-page="license">
+        <style>
+          .licstatus{color:#fca5a5;font-weight:700}.licstatus.ok{color:#86efac}.licstatus.trial{color:#fde68a}
+          .licin{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--fg);padding:0 10px;font-size:13px;outline:none;flex:1 1 150px;min-width:140px;font-family:inherit}
+          .licin:focus{border-color:#60a5fa}
+          .licrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+        </style>
+        <div class="card">
+          <div class="card-hd">账号登录（授权）</div>
+          <div class="srow">
+            <div class="stx"><b>授权状态</b><p id="licStatus" class="licstatus">等待 PS 插件连接…</p></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>本机机器码</b><p>体验 / 售后要用到（同一账号同一时间只能在一台电脑登录；换电脑直接登录即可，旧电脑会自动下线）。</p><p style="font-family:Consolas,monospace;font-size:16px;letter-spacing:1px;color:#fde7bd;user-select:text" id="licMid">—</p></div>
+            <div class="sctl"><button class="btn" id="licCopyMid">复制机器码</button></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>激活码 / 体验码</b><p>加作者微信 <b id="licWx">JShawn87</b> 领取体验码（2 天）或会员激活码；登录后在下面输入并点「激活」，天数直接加到当前账号。一个激活码只能用一次。</p>
+              <div class="licrow">
+                <input id="licCode" class="licin" style="flex:1;font-family:Consolas,monospace;letter-spacing:.5px" placeholder="输入激活码 / 体验码（例如 SH-XXXX-XXXX-XXXX）" autocomplete="off" spellcheck="false">
+                <button class="btn primary" id="licRedeem">激活</button>
+              </div>
+            </div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>用户名 / 密码</b><p>注册时填 用户名 + 手机号 + 密码；登录只要 用户名 + 密码。</p>
+              <div class="licrow">
+                <input id="licUser" class="licin" placeholder="用户名" autocomplete="username" spellcheck="false">
+                <input id="licPhone" class="licin" placeholder="手机号（注册时填）" autocomplete="tel" spellcheck="false">
+                <input id="licPass" class="licin" type="password" placeholder="密码（6~64 位）" autocomplete="current-password">
+              </div>
+            </div>
+          </div>
+          <div class="srow">
+            <div class="stx"><span class="msg" id="licMsg"></span></div>
+            <div class="sctl"><button class="btn" id="licLogout" style="display:none">退出登录</button><button class="btn" id="licRegister">注册新账号</button><button class="btn primary" id="licLogin">登录</button></div>
+          </div>
+          <div class="srow"><div class="stx"><p id="licHowto">体验 / 续期：注册后加作者微信发消息「体验码」+ 本机机器码，领取体验天数。未登录 / 到期时只限制「跑图」功能（浮窗播放键、选区长条、PS 面板开始生成、颜色恢复、提示词增强等）；看图、设置、整理素材不受影响。</p></div></div>
+        </div>
+        <div class="card">
+          <div class="card-hd">授权服务器</div>
+          <div class="srow">
+            <div class="stx"><b>服务器地址</b><p>默认 https://sh.20082020.xyz/acc（VPS 上账号服务的 HTTPS 入口，nginx 反代到 127.0.0.1:18778）。本地测试可改成 http://127.0.0.1:18778 。</p>
+              <div class="licrow"><input id="licServer" class="licin" style="flex:1" placeholder="https://sh.20082020.xyz/acc" spellcheck="false"><button class="btn" id="licSaveServer">保存服务器</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 图像编辑 -->
+      <section class="page" data-page="image">
+        <div class="card">
+          <div class="card-hd">贴回与蒙版</div>
+          <div class="srow">
+            <div class="stx"><b>跑完自动填回（自动贴回原图）</b><p>开（默认）：跑完自动把结果贴回发起任务的文档；关：结果只留在候选区，你自己点结果缩略图再贴回。与 PS 面板右键「回文档」是同一个开关。</p></div>
+            <div class="sctl"><button class="sw on" id="apAutoPasteSw" title="开启 / 关闭"><i></i></button><input type="checkbox" id="apAutoPaste" hidden><span class="msg" id="apAutoPasteMsg"></span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>结果蒙版羽化</b><p>API 编辑 / Qwen全能编辑贴回时，智能图层的蒙版按你框的选区形状生成，边缘按下面像素柔化；关掉就是硬边。</p></div>
+            <div class="sctl"><button class="sw on" id="featherOn" title="开启 / 关闭羽化"><i></i></button></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>羽化像素</b><p>默认 5 像素（即「自动融合」）：去物体 / 豆包返图贴回时边缘与周围自然过渡；3 像素更锐利，8 像素更柔。</p></div>
+            <div class="sctl" style="flex-direction:column;align-items:flex-end;gap:6px">
+              <div class="seg" id="featherPx">
+                <b data-px="1">1 px</b>
+                <b data-px="2">2 px</b>
+                <b data-px="3">3 px</b>
+                <b data-px="5">5 px</b>
+                <b data-px="8">8 px</b>
+              </div>
+              <span class="msg" id="featherMsg">默认：开启 · 5 px</span>
+            </div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>默认选区外扩（移去 / 扩图 / 豆包移去用）</b><p>跑这些功能时把选区向外扩一圈再交给模型。<b>按长边百分比</b>（默认 1.5%，夹在 3–15 px：长边 1000px → 15px 不变；小图 500px → 8px、300px → 5px，不会把小图扩太大）；也可切到<b>固定像素</b>（默认 15 px）。</p></div>
+            <div class="sctl" style="flex-direction:column;align-items:flex-end;gap:6px">
+              <div class="seg" id="maskExpandMode"><b data-mode="pct">百分比</b><b data-mode="px">固定 px</b></div>
+              <div style="display:flex;gap:6px;align-items:center"><input id="maskExpandVal" type="number" step="0.1" min="0" max="64" style="width:78px;height:30px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--fg);padding:0 8px;font-size:12.5px"><span class="msg" id="maskExpandMsg"></span></div>
+            </div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>作用范围</b><p>只作用于「API 编辑 / Qwen全能编辑」的贴回。</p></div>
+            <div class="sctl"><span class="tag">API 编辑 / Qwen全能编辑</span></div>
+          </div>
+        </div>
+        <p class="note">这项设置写在 PS 插件那一份配置里（localStorage），面板上的「羽化」按钮与这里始终一致，谁改都一样。</p>
+      </section>
+
+      <!-- 功能展示 -->
+      <section class="page" data-page="fns">
+        <div class="card">
+          <div class="card-hd">浮窗菜单</div>
+          <div class="srow">
+            <div class="stx"><b>显示与顺序</b><p>勾选决定该功能是否出现在浮窗菜单；按住行左侧 ⋮⋮ 上下拖动可调整顺序，改完点保存立刻生效。</p></div>
+            <div class="sctl"><span class="msg" id="fnsMsg"></span><button class="btn" id="resetFns">恢复默认</button><button class="btn primary" id="saveFns">保存</button></div>
+          </div>
+          <div class="srow" style="padding:4px 18px 12px">
+            <div style="flex:1 1 auto;min-width:0"><div id="fnList"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 提示词优化（API / 本地模型）· v1.9.13 重做：先列影响范围，再改配置 -->
+      <section class="page" data-page="ai">
+        <style>
+          .enhcard .enhapi{display:flex}
+          .enhcard .enhapi.off{display:none}
+          .enhcard .enhgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:10px 0 0}
+          @media(max-width:780px){.enhcard .enhgrid{grid-template-columns:1fr}}
+          .enhcard .enhgrid .apifield{margin:0;flex-wrap:nowrap}
+          .enhcard .enhgrid .apifield label{flex:0 0 78px}
+          .enhcard .enhgrid .apiin{flex:1 1 auto;min-width:0;height:36px}
+          .enhcard .enhgrid .apibtn.sm{height:36px}
+          .enhcard .apibtn.sm{height:32px}
+          .enhcard .apiswrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0}
+          .enhcard .apiswrow .lbl{color:#cbd5e1;font-size:13px}
+          .enhcard .apimsg,.enhcard .apihint{margin-bottom:0}
+          .enhcard .apihint code{color:#cbd5e1}
+          .enhcard .apilinks{margin:10px 0 0}
+          .wfsmall{font-size:12px;color:#94a3b8;line-height:1.85;margin:6px 0 0}
+          .wfsmall code{color:#cbd5e1}
+        </style>
+
+        <div class="apicard enhcard">
+          <div class="apihd"><span class="bar"></span><b>① 工作流内提示词优化</b><span class="apipill" id="mePill">○ 读取中…</span></div>
+          <div class="apidesc">管工作流里的「千问提示词优化」节点（<code>QwenImagePromptOptimizer</code>：增强方式 / api_key / api_base_url / model）。在这里保存一次，以后跑图时后端自动把这 4 项写进工作流节点（连在画布字符串节点上的也一起改），<b>不用去改工作流 JSON</b>。</div>
+          <div class="wfsmall">生效范围（工作流里带该节点的 6 个功能区）：<code>精修衣服</code> 节点 1222 · <code>MOSS洗图</code> 439 · <code>MOSS文生图</code> 51 · <code>三合一·移除</code> 179 · <code>API编辑（新）</code> 148 · <code>移除-局部重绘</code> 303<br>没有这个节点的区（指令改图 / 扩图 / 融图 / 高清放大 / 放大KY / H3 / 移除背景 / 拆层 / 通用 API）不受影响。</div>
+          <div class="apiswrow">
+            <span class="lbl">启用覆盖节点</span>
+            <button class="sw" id="meEnabledSw" title="开启 / 关闭"><i></i></button><input type="checkbox" id="meEnabled" hidden>
+            <span class="apihint" style="margin:0">关＝按工作流画布原值跑；开＝用本卡设置覆盖所有优化节点。</span>
+          </div>
+          <div class="enhgrid">
+            <div class="apifield"><label>增强方式</label><select class="apiin" id="meMethod" style="padding:0 8px"><option value="API">远程 API（OpenAI 兼容）</option><option value="本地模型">本地模型（GGUF，不联网）</option></select></div>
+            <div class="apifield"><label>模型 model</label><input class="apiin" type="text" id="meModel" list="meModelList" placeholder="deepseek-v4.1-flash-1214" spellcheck="false"><button class="apibtn sm" type="button" data-fillds="me" title="填入阿里云百炼默认接口地址 + 默认模型">百炼默认</button></div>
+            <div class="apifield enhapi" data-api="me"><label>接口地址</label><input class="apiin" type="text" id="meBaseUrl" list="meBaseUrlList" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" spellcheck="false"></div>
+            <div class="apifield enhapi" data-api="me"><label>API 密钥</label><input class="apiin" type="password" id="meApiKey" placeholder="sk-…" autocomplete="off"><button class="apibtn sm" type="button" data-eye="meApiKey">显示</button></div>
+          </div>
+          <div class="apilinks"><button type="button" id="openBailian">打开阿里云百炼 · 免费额度页 ↗</button><span class="apihint" style="margin:0" id="bailianMsg"></span></div>
+          <div class="apirow" style="margin-top:8px">
+            <button class="apibtn" type="button" id="meTest">测试连接</button>
+            <button class="apibtn pri" type="button" id="meSave">保存并应用</button>
+            <span class="apimsg" id="meMsg" style="margin-top:0;min-height:0"></span>
+          </div>
+          <div class="apihint">写入本机 <code>config/moss-enhance.json</code>，保存后下次跑图即生效；选「本地模型」时不写入 API 三项（用工作流自带 GGUF，不联网不扣费）。</div>
+        </div>
+
+        <div class="apicard enhcard">
+          <div class="apihd"><span class="bar" style="background:#a78bfa"></span><b>② 浮窗「✦ 提示词增强」按钮</b><span class="apipill" id="pePill">○ 读取中…</span></div>
+          <div class="apidesc">浮窗顶部的魔棒按钮：点它把当前提示词送进独立增强工作流 <code>SHUAIHUi-提示词增强.json</code>（节点 224）润色后回填输入框。只影响这一个按钮，与 ① ③ 互不影响。</div>
+          <div class="apiswrow">
+            <span class="lbl">启用提示词增强</span>
+            <button class="sw" id="peEnabledSw" title="开启 / 关闭"><i></i></button><input type="checkbox" id="peEnabled" hidden>
+            <span class="apihint" style="margin:0">关＝按工作流画布原值跑。</span>
+          </div>
+          <div class="enhgrid">
+            <div class="apifield"><label>增强方式</label><select class="apiin" id="peMethod" style="padding:0 8px"><option value="API">远程 API（OpenAI 兼容）</option><option value="本地模型">本地模型（GGUF，不联网）</option></select></div>
+            <div class="apifield"><label>模型 model</label><input class="apiin" type="text" id="peModel" list="meModelList" placeholder="deepseek-v4.1-flash-1214" spellcheck="false"><button class="apibtn sm" type="button" data-fillds="pe">百炼默认</button></div>
+            <div class="apifield enhapi" data-api="pe"><label>接口地址</label><input class="apiin" type="text" id="peBaseUrl" list="meBaseUrlList" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" spellcheck="false"></div>
+            <div class="apifield enhapi" data-api="pe"><label>API 密钥</label><input class="apiin" type="password" id="peApiKey" placeholder="sk-…" autocomplete="off"><button class="apibtn sm" type="button" data-eye="peApiKey">显示</button></div>
+          </div>
+          <div class="apirow" style="margin-top:10px">
+            <button class="apibtn" type="button" id="peTest">测试连接</button>
+            <button class="apibtn pri" type="button" id="peSave">保存并应用</button>
+            <span class="apimsg" id="peMsg" style="margin-top:0;min-height:0"></span>
+          </div>
+          <div class="apihint">写入本机 <code>config/prompt-enhance.json</code>，保存后下次点「✦ 提示词增强」即生效。</div>
+        </div>
+
+        <div class="apicard enhcard">
+          <div class="apihd"><span class="bar" style="background:#34d399"></span><b>③ 文生图区「提示词增强」</b><span class="apipill" id="tePill">○ 读取中…</span></div>
+          <div class="apidesc">文生图区的魔法棒按钮：把输入框里的一两句短词送进纯文本增强工作流 <code>SHUAIHUi-文生图-提示词增强.json</code>（节点 224，<b>不需要 PS 主图</b>）润色后回填输入框。与 ① ② 互不影响。</div>
+          <div class="apiswrow">
+            <span class="lbl">启用文生图提示词增强</span>
+            <button class="sw" id="teEnabledSw" title="开启 / 关闭"><i></i></button><input type="checkbox" id="teEnabled" hidden>
+            <span class="apihint" style="margin:0">关＝按工作流画布原值跑。</span>
+          </div>
+          <div class="enhgrid">
+            <div class="apifield"><label>增强方式</label><select class="apiin" id="teMethod" style="padding:0 8px"><option value="API">远程 API（OpenAI 兼容）</option><option value="本地模型">本地模型（GGUF，不联网）</option></select></div>
+            <div class="apifield"><label>模型 model</label><input class="apiin" type="text" id="teModel" list="meModelList" placeholder="deepseek-v4.1-flash-1214" spellcheck="false"><button class="apibtn sm" type="button" data-fillds="te">百炼默认</button></div>
+            <div class="apifield enhapi" data-api="te"><label>接口地址</label><input class="apiin" type="text" id="teBaseUrl" list="meBaseUrlList" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" spellcheck="false"></div>
+            <div class="apifield enhapi" data-api="te"><label>API 密钥</label><input class="apiin" type="password" id="teApiKey" placeholder="sk-…" autocomplete="off"><button class="apibtn sm" type="button" data-eye="teApiKey">显示</button></div>
+          </div>
+          <div class="apirow" style="margin-top:10px">
+            <button class="apibtn" type="button" id="teTest">测试连接</button>
+            <button class="apibtn pri" type="button" id="teSave">保存并应用</button>
+            <span class="apimsg" id="teMsg" style="margin-top:0;min-height:0"></span>
+          </div>
+          <div class="apihint">写入本机 <code>config/t2i-enhance.json</code>，保存后下次点文生图「提示词增强」即生效。</div>
+        </div>
+
+        <datalist id="meBaseUrlList">
+          <option value="https://dashscope.aliyuncs.com/compatible-mode/v1"></option>
+          <option value="https://yjapi.yujing-ai.cn/v1"></option>
+        </datalist>
+        <datalist id="meModelList">
+          <option value="deepseek-v4.1-flash-1214"></option>
+          <option value="qwen3.8-omni-flash"></option>
+          <option value="qwen4-max"></option>
+          <option value="glm-5.4"></option>
+          <option value="kimi-k3.1-pro"></option>
+        </datalist>
+
+        <div class="apihint" style="margin-top:4px">三处配置各自独立保存、互不覆盖，并且都真正驱动工作流：每次跑图 / 点增强时后端都会实时读取对应配置文件覆盖优化节点，改完无需重启 PS。阿里云百炼同一把 Key 可在三张卡各填一次，或直接到「API 设置 → 阿里云百炼」填一次写入三处。</div>
+      </section>
+
+      <!-- 通用 API · v0.1.0：重排为说明卡 + 连接设置卡（对齐 API 设置风格；保留全部原有控件 id 与逻辑） -->
+      <section class="page" data-page="apigen">
+        <style>
+          .agcard .agrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+          .agcard .apifield label{flex:0 0 86px}
+          .agcard .apifield .apiin{flex:1 1 240px;min-width:180px;height:38px}
+          .agcard .apirow .apiin{flex:1 1 240px;min-width:180px;height:36px}
+          .agcard .apibtn.sm{height:38px}
+          .agcard .apibtn.smx{height:32px}
+          .agcard .apidesc b{color:#e2e8f0}
+          .agcard .apihint code{color:#cbd5e1}
+          .agcard .chips{margin-top:2px;margin-bottom:2px}
+          .agcard #agCustomClear{display:none}
+        </style>
+        <div class="apicard agcard">
+          <div class="apihd"><span class="bar"></span><b>通用 API · API 编辑（通用）</b><span class="apipill" id="agPill">○ 读取中…</span></div>
+          <div class="apidesc"><b>做什么用：</b>给浮窗菜单里的「API编辑（通用）」功能区（局部改图 / 创成式填充 / 智能扩图 / 打光预设）用。采集主图或选区 + 写提示词后，本机后端<b>直接请求你填的 OpenAI 兼容中转站</b>出图（不经过 ComfyUI，也不用重启 PS）。<br><b>不影响：</b>「API编辑（新）」（另一套节点工作流）、提示词优化、本地模型区。任意 OpenAI 兼容中转站都行，默认是羽境地址。</div>
+          <div class="apifield"><label>接口地址</label><input class="apiin" type="text" id="agBaseUrl" placeholder="https://…/v1（只填域名会自动补 /v1）" list="agBaseList" spellcheck="false"><button class="apibtn smx" type="button" id="agUseYujing">用羽境地址</button><button class="apibtn smx" type="button" id="agUseSeedance">用 ZhenZhen AI 地址</button><button class="apibtn smx" type="button" id="agOpenSeedance">模型与价格 ↗</button></div>
+          <div class="apifield"><label>API 密钥</label><input class="apiin" type="password" id="agApiKey" placeholder="粘贴你在该中转站创建的 API 密钥" autocomplete="off"><button class="apibtn sm" type="button" data-eye="agApiKey">显示</button></div>
+          <div class="apifield"><label>模型</label><input class="apiin" type="text" id="agModel" placeholder="例如 nano-banana-3-2k / gpt-image-2.5-flare" list="agModels" spellcheck="false"><button class="apibtn sm" type="button" id="agFetch">拉取模型列表</button></div>
+          <datalist id="agModels"></datalist>
+          <div class="apihint">点下方按钮或「拉取模型列表」选模型：按钮填的是当前接口地址对应平台的常用模型；也支持自己添加。<a href="#" id="openSeedancePricing" style="color:#7dd3fc;margin-left:8px">ZhenZhen AI 模型与价格 ↗</a></div>
+          <div class="chips" id="agModelChips"></div>
+          <div class="apirow" style="margin-top:8px"><input class="apiin" type="text" id="agAddModels" placeholder="添加自定义模型：模型名多个用逗号 / 顿号 / 换行分隔，如 seedream-5.5、gpt-image-2.5-flare"><button class="apibtn sm" type="button" id="agAddModelsBtn">添加到模型列表</button><button class="apibtn sm" type="button" id="agCustomClear">清空自定义</button><span class="apimsg" id="agAddModelsMsg" style="margin-top:0;min-height:0"></span></div>
+          <div class="apifield" style="margin-top:12px"><label>上游协议</label><select class="apiin" id="agProtocol" style="flex:0 1 300px;padding:0 8px"><option value="auto">自动（先 /images/generations 再 /images/edits）</option><option value="generations">仅 /images/generations（JSON）</option><option value="edits">仅 /images/edits（multipart）</option></select></div>
+          <div class="apihint" id="agHint">填好 接口地址 + API 密钥 + 模型 后点「保存」。点「拉取模型列表」会同时验证地址和 Key 是否有效，并把可用模型列在「模型」输入框的下拉候选里；上游协议一般不用动（自动即可）。</div>
+          <div class="apirow" style="margin-top:10px"><button class="apibtn pri" type="button" id="agSave">保存</button><span class="apimsg" id="agMsg" style="margin-top:0;min-height:0"></span></div>
+          <div class="apihint">写入本机 <code>config/api-generic.json</code>；保存后上面「API 设置 → 通用 API」那张卡与浮窗「API编辑（通用）」区同时生效。清晰度（1K / 2K / 4K）在浮窗该区的清晰度胶囊里选，默认 2K；出图尺寸按主图宽高比换算成 16 的倍数（如 3:4 + 2K → 1536×2048）。</div>
+        </div>
+        <datalist id="agBaseList">
+          <option value="https://yjapi.yujing-ai.cn/v1"></option>
+          <option value="https://api.seedance.nz/v1"></option>
+        </datalist>
+      </section>
+
+      <!-- 后端连接 -->
+      <section class="page" data-page="conn">
+        <div class="card">
+          <div class="card-hd">本地后端</div>
+          <div class="srow">
+            <div class="stx"><b>后端地址</b><p>默认本机 8177。填 IP 或域名会自动补 http:// 与 /v1，保存后立即生效，不用重启面板。</p></div>
+            <div class="sctl" style="flex:1 1 auto"><input type="text" id="apiBase" placeholder="http://127.0.0.1:8177" style="width:100%;max-width:360px"></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><p>保存会顺手测一次连通性，失败会显示原因。</p></div>
+            <div class="sctl"><button class="btn primary" id="saveApi">保存并测试</button><button class="btn" id="resetApi">恢复本机</button><span class="msg" id="apiMsg"></span></div>
+          </div>
+        </div>
+
+        <!-- v1.9.44 / v1.9.45：本地 SD WebUI（SD皮肤修图）连接 + 全套修图参数 -->
+        <div class="card">
+          <div class="card-hd">本地 SD WebUI（SD皮肤修图）</div>
+          <div class="srow">
+            <div class="stx"><b>SD 接口地址 / 端口</b><p>默认本机 <code>http://127.0.0.1:7860</code>。改本机端口（如 <code>http://127.0.0.1:7861</code>）保存后，工作台运行端会自动按新端口重启本地 Forge 引擎；如果是局域网/远程 SD 地址（如 <code>http://192.168.1.20:7860</code>），本地 Forge 不再自动启动。<br>SD 区本地包（Forge）已拆成独立的「帅虎AIGC_SD本地包_Forge」（直接放 F 盘根目录）：<b>不随启动器自动启动</b>，要用 SD 皮肤修图时双击 SD 本地包里的「启动SD引擎.cmd」，或点 SD 区圆点按需启动。</p></div>
+            <div class="sctl" style="flex:1 1 auto"><input type="text" id="sdAddr" placeholder="http://127.0.0.1:7860" style="width:100%;max-width:360px"></div>
+          </div>
+          <div class="srow">
+          </div>
+          <div class="srow">
+            <div class="stx"><b>大模型</b><p>「跟随 SD 当前模型」或指定一个 checkpoint；点「获取列表」会从 SD 拉取可用大模型与采样器。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><select id="sdModel" style="width:260px"><option value="">跟随 SD 当前模型</option></select><button class="btn" id="sdFetch">获取列表</button></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>采样器</b><p>对应 SD 的 sampler（默认 DPM++ 2M）。</p></div>
+            <div class="sctl"><select id="sdSampler" style="width:240px"></select></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>步数 / CFG / 目标长边（尺寸迭代）</b><p>步数 1–150（按设定值直接提交，不再按质量档压步数）；CFG 1–30；尺寸迭代＝把送去 SD 的图按长边缩放到该像素（512–3072，64 步进；小于目标也会放大，和飞鱼插件一致）——越大越清晰也越慢。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><span class="hint">步数</span><input type="number" id="sdSteps" min="1" max="150" step="1" style="width:68px"><span class="hint">CFG</span><input type="number" id="sdCfg" min="1" max="30" step="0.5" style="width:68px"><span class="hint">尺寸迭代</span><input type="number" id="sdMax" min="512" max="3072" step="64" style="width:84px"></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>质量档</b><p>和飞鱼一致：极速＝按设定步数直接出图；质量＝出图后再做 2× 高清放大（4x_NMKD-Siax_200k）；高清＝出图后再做 4× 高清放大。</p></div>
+            <div class="sctl"><div class="seg" id="sdQuality"><b data-v="fast">极速</b><b data-v="quality" class="on">质量</b><b data-v="hd">高清</b></div></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>重绘幅度（denoise）</b><p>0.01–1：越小越像原图（0.03 / 0.06 / 0.10 常用于微调磨皮），越大改动越大。快捷档 1~5 = 0.03 / 0.06 / 0.10 / 0.20 / 0.30；高于 0.50 直接在右侧数字框手输即可。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><input type="range" id="sdDenoise" min="0.01" max="1" step="0.01" value="0.35" style="width:150px"><input type="number" id="sdDenoiseNum" min="0.01" max="1" step="0.01" style="width:68px"><button class="btn tiny sd-dn" data-d="0.03">1</button><button class="btn tiny sd-dn" data-d="0.06">2</button><button class="btn tiny sd-dn" data-d="0.10">3</button><button class="btn tiny sd-dn" data-d="0.20">4</button><button class="btn tiny sd-dn" data-d="0.30">5</button></div>
+          </div>
+          <div class="srow">
+          </div>
+          <div class="srow">
+            <div class="stx"><b>默认正向提示词 + 快捷词</b><p>浮窗/面板没写提示词时用这段；留空＝用皮肤精修默认词。下面快捷词点一下把对应英文提示词追加到末尾（英文逗号分隔）；浮窗 SD 区的「选词」按钮用的是同一套词。</p><div class="chips" id="sdPromptChips" style="margin-top:8px"></div></div>
+            <div class="sctl"><textarea id="sdPrompt" rows="3" placeholder="留空＝用模式默认词" style="width:320px;max-width:100%;resize:vertical"></textarea></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>负面提示词</b><p>留空＝用内置皮肤/畸形负面词（NSFW、acnes、skin blemishes、bad anatomy…）。</p></div>
+            <div class="sctl"><textarea id="sdNeg" rows="2" placeholder="留空＝用内置负面词" style="width:320px;max-width:100%;resize:vertical"></textarea></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><p id="sdHint">点「保存并测试」把以上全部参数写入 <code>config/sd-retouch.json</code> 并立即连 SD 检测，成功会显示当前模型。远程 SD 需要对方 WebUI 允许局域网访问（--listen）。</p></div>
+            <div class="sctl" style="flex-wrap:wrap;gap:6px"><button class="btn primary" id="sdSave">保存并测试</button><button class="btn" id="sdRestartForge" title="按当前保存的 SD 地址/端口重启工作台运行端管理的本地 Forge 引擎">重启本地SD引擎</button><button class="btn" id="sdReset">恢复默认</button><span class="msg" id="sdMsg"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 运行日志 -->
+      <section class="page" data-page="log">
+        <div class="card logcard">
+          <div class="logbar">
+            <span class="logsrc" id="logSrc">引擎日志：定位中…</span>
+            <span class="sp" style="flex:1 1 auto"></span>
+            <div class="seg smini" id="logFilter">
+              <b data-f="all" class="on">全部</b><b data-f="warn">仅警告 / 错误</b>
+            </div>
+            <button class="btn tiny" id="logAuto" title="新日志到达时自动滚到底部">自动滚动</button>
+            <button class="btn tiny" id="logCopy" title="复制当前可见的日志">复制</button>
+            <button class="btn tiny" id="clearLog" title="只清空面板缓冲，不动引擎自己的日志文件">清空</button>
+            <span class="msg" id="logMsg"></span>
+          </div>
+          <div class="logbox" id="logbox"><div class="logempty">暂无日志<span>跑一张图，这里会出现模型加载、节点执行、采样进度与耗时</span></div></div>
+        </div>
+      </section>
+
+      <!-- 关于 -->
+      <section class="page" data-page="about">
+        <div class="card">
+          <div class="card-hd">版本信息（实时读取）</div>
+          <div class="vergrid">
+            <div class="verbox"><i>桌面浮窗 / 设置窗</i><b id="verFloat">v1.9.45</b></div>
+            <div class="verbox"><i>PS 插件（PS 内实时上报）</i><b id="verPlugin">读取中…</b></div>
+            <div class="verbox"><i>后端服务（8177）</i><b id="verBackend">读取中…</b></div>
+            <div class="verbox"><i>ComfyUI 引擎（8191）</i><b id="verComfy">读取中…</b></div>
+          </div>
+          <p class="note" style="margin:0;padding:0 18px 12px">插件版本号由 PS 里的插件连上浮窗时实时上报（重启 Photoshop 才会变成新装版本的号）；后端 / 引擎版本号从本机 8177 的 /v1/health 实时读取。</p>
+        </div>
+        <div class="card">
+          <div class="card-hd">版本更新</div>
+          <div class="srow">
+            <div class="stx"><b>检查新版本</b><p id="updMsg">点「检测更新」查 GitHub 上的最新版本；有新版本可直接点「立即更新」自动下载安装（Windows 自动覆盖并重启浮窗；Mac 自动下载并重装），也可以点「下载页」手动下载。</p></div>
+            <div class="sctl">
+              <button class="btn" id="updCheckBtn">检测更新</button>
+              <button class="btn" id="updDoBtn" style="display:none">立即更新</button>
+              <button class="btn" id="updPageBtn" style="display:none">下载页</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="srow">
+            <div class="stx"><b>帅虎AIGC</b><p>Photoshop 浮窗 + UXP 插件。浮窗负责提示词、模型、张数等快捷操作，插件负责在 PS 里跑图与贴回。</p></div>
+            <div class="sctl"><span class="msg" id="aboutVer">浮窗 v1.9.45</span></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>常用操作</b><p>浮窗拖动空白处移动；词库窗拖标题栏移动、右下角改大小；设置改完立即生效，不需要重开 PS。</p></div>
+          </div>
+          <div class="srow">
+            <div class="stx"><b>窗口操作</b><p>拖动标题栏移动窗口，拖窗口边缘缩放；本设置窗和词库窗都可以按 <span class="kbd">Esc</span> 关闭。</p></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="foot">
+      <span class="msg" id="msg">正在读取配置…</span>
+      <span class="sp"></span>
+      <button class="btn" id="uiCustomBtn" title="应用我的个性化设置（平时改设置会自动记成「自定义」；还没改过时点一下 = 把当前设置存为自定义）">自定义</button>
+      <button class="btn" id="uiDefaultBtn" title="一键恢复本插件面板的默认设置（界面语言 / 主题 / 外观细节 / 壁纸 / LOGO / 浮条与浮窗显示 / 选区常显等）；恢复前会自动把当前设置存进「自定义」，可随时点「自定义」找回">初始设置</button>
+      <button class="btn" id="reload">重新读取</button>
+      <button class="btn primary" id="saveAll">保存全部</button>
+    </div>
+  </main>
+</div>
+
+<script>
+const { ipcRenderer } = require('electron');
+const $ = id => document.getElementById(id);
+/* v1.9.13：版本号（浮窗/设置窗自己写死在这里；插件/后端/引擎实时读） */
+const FLOAT_VERSION = 'v0.2.0';
+let apiBaseNow = 'http://127.0.0.1:8177';
+function msg(t, kind){ const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+function inline(id, t, kind){ const m = $(id); if (!m) return; m.textContent = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+
+/* ── 左侧导航 ── */
+/* v1.9.12：ai 页标题写成「Ideogram 4.6 编辑 · 提示词优化」，与面板功能区名称对应 */
+const PAGE_TITLE = { ui:'界面与浮窗', api:'API 设置', license:'激活授权', image:'图像编辑', fns:'功能展示', ai:'提示词优化 · API / 本地模型', apigen:'通用 API 编辑', conn:'后端连接', log:'运行日志', about:'关于' };
+function showPage(key){
+  if (!PAGE_TITLE[key]) key = 'ui';
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.page === key));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page === key));
+  $('pageTitle').textContent = PAGE_TITLE[key];
+  if (key === 'log') renderLog();
+}
+document.querySelectorAll('.nav button').forEach(b => { b.onclick = () => showPage(b.dataset.page); });
+showPage('ui');
+/* v1.9.11：浮窗「优化：…」胶囊 / 功能菜单跳转过来时，直接定位到指定页 */
+ipcRenderer.on('goto-page', (_e, key) => { if (key) showPage(key); });
+
+/* ── 滑块：拖动即时生效（--p 控制高亮比例） ── */
+function paintRange(el){
+  const min = Number(el.min) || 0, max = Number(el.max) || 100;
+  const p = Math.max(0, Math.min(100, (Number(el.value) - min) / (max - min || 1) * 100));
+  el.style.setProperty('--p', p + '%');
+}
+function debounce(fn, ms){
+  let t = 0;
+  return function(){ const a = arguments; clearTimeout(t); t = setTimeout(() => fn.apply(null, a), ms); };
+}
+
+/* ── 面板显示比例 ── */
+function paintZoomChips(v){
+  document.querySelectorAll('#zoomChips .chip').forEach(c => c.classList.toggle('on', Number(c.dataset.z) === v));
+}
+const applyZoom = debounce((n) => { ipcRenderer.send('set-panel-zoom', n); inline('zoomMsg', '已应用 ' + n + '%', 'ok'); }, 140);
+(function initZoom(){
+  const v = ipcRenderer.sendSync('get-panel-zoom');
+  const n = Math.max(70, Math.min(125, Math.round(Number(v) || 100)));
+  const inp = $('panelZoom');
+  inp.value = n; paintRange(inp);
+  $('zoomVal').textContent = n + '%'; paintZoomChips(n);
+})();
+$('panelZoom').oninput = () => {
+  const n = Math.max(70, Math.min(125, Number($('panelZoom').value) || 100));
+  paintRange($('panelZoom'));
+  $('zoomVal').textContent = n + '%'; paintZoomChips(n);
+  applyZoom(n);
+};
+document.querySelectorAll('#zoomChips .chip').forEach(c => {
+  c.onclick = () => {
+    const n = Number(c.dataset.z);
+    $('panelZoom').value = n; paintRange($('panelZoom'));
+    $('zoomVal').textContent = n + '%'; paintZoomChips(n);
+    applyZoom(n);
+  };
+});
+$('resetZoom').onclick = () => {
+  $('panelZoom').value = 100; paintRange($('panelZoom'));
+  $('zoomVal').textContent = '100%'; paintZoomChips(100);
+  ipcRenderer.send('set-panel-zoom', 100);
+  inline('zoomMsg', '已重置为 100%', 'ok');
+};
+
+/* ── 浮窗底色不透明度 ── */
+const applyAlpha = debounce((n) => { ipcRenderer.send('set-panel-alpha', n); }, 140);
+(function initAlpha(){
+  const v = ipcRenderer.sendSync('get-panel-alpha');
+  const n = Math.max(20, Math.min(100, Math.round(Number(v) || 100)));
+  const inp = $('panelAlpha');
+  inp.value = n; paintRange(inp);
+  $('alphaVal').textContent = n + '%';
+})();
+$('panelAlpha').oninput = () => {
+  const n = Math.max(20, Math.min(100, Number($('panelAlpha').value) || 100));
+  paintRange($('panelAlpha'));
+  $('alphaVal').textContent = n + '%';
+  applyAlpha(n);
+};
+
+/* ── 唤起浮窗 / 关闭 ── */
+$('showFloat').onclick = () => {
+  ipcRenderer.send('show-float-window');
+  inline('floatMsg', '已唤起（若被隐藏会显示在屏幕右上角）', 'ok');
+};
+$('close').onclick = () => ipcRenderer.send('close-settings-window');
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') ipcRenderer.send('close-settings-window'); });
+
+/* ── 结果蒙版羽化（写在插件配置里，与 PS 面板的羽化按钮共用一份） ── */
+const FEATHER_CACHE = 'shuaihu-settings-feather';
+let featherOn = true, featherPx = 5;
+function paintFeather(){
+  const sw = $('featherOn');
+  if (sw) sw.classList.toggle('on', !!featherOn);
+  const seg = $('featherPx');
+  if (seg){
+    seg.classList.toggle('off', !featherOn);
+    seg.querySelectorAll('b').forEach(b => b.classList.toggle('on', Number(b.dataset.px) === featherPx));
+  }
+}
+function cacheFeather(){
+  try { localStorage.setItem(FEATHER_CACHE, JSON.stringify({ on: featherOn, px: featherPx })); } catch (e) { }
+}
+async function readFeather(){
+  try {
+    const cached = JSON.parse(localStorage.getItem(FEATHER_CACHE) || 'null');
+    if (cached && typeof cached === 'object'){
+      featherOn = cached.on !== false; featherPx = Number(cached.px) || 5;
+    }
+  } catch (e) { }
+  try {
+    const r = await ipcRenderer.invoke('ps-request', { action: 'getState', params: {} });
+    const d = r && r.ok && r.data;
+    if (d && d.maskFeather && typeof d.maskFeather === 'object'){
+      featherOn = d.maskFeather.on !== false;
+      const px = Number(d.maskFeather.px);
+      if (px > 0) featherPx = px; else if (!featherOn) featherPx = featherPx || 5;
+      cacheFeather();
+    }
+  } catch (e) { }
+  paintFeather();
+}
+async function saveFeather(){
+  paintFeather(); cacheFeather();
+  inline('featherMsg', '正在保存…', '');
+  try {
+    const r = await ipcRenderer.invoke('ps-request', { action: 'setMaskFeather', params: { on: featherOn, px: featherPx } });
+    const d = r && r.ok && r.data;
+    if (!d || d.ok === false) throw new Error((d && d.msg) || (r && r.error) || 'PS 插件未连接');
+    featherOn = d.on !== false;
+    const px = Number(d.px);
+    if (px > 0) featherPx = px;
+    paintFeather(); cacheFeather();
+    inline('featherMsg', featherOn && featherPx > 0 ? ('已生效：' + featherPx + ' px · 下次贴回生效') : '已关闭：贴回按选区形状硬边', 'ok');
+  } catch (e) {
+    inline('featherMsg', '保存失败：' + ((e && e.message) || e) + '（插件没连上时先开着 Photoshop）', 'bad');
+  }
+}
+$('featherOn').onclick = () => { featherOn = !featherOn; saveFeather(); };
+$('featherPx').onclick = (e) => {
+  const b = e.target.closest('b[data-px]');
+  if (!b) return;
+  featherPx = Number(b.dataset.px) || 5;
+  if (!featherOn) featherOn = true;
+  saveFeather();
+};
+
+/* ── 后端地址 / 提示词增强（读写插件配置） ── */
+function fill(d){
+  if (!d) return;
+  if (d.apiBase) { $('apiBase').value = d.apiBase; apiBaseNow = d.apiBase; }
+  const e = d.enhance || {};
+  $('peEnabled').checked = !!e.enabled;
+  $('peEnabledSw').classList.toggle('on', !!e.enabled);
+  $('peMethod').value = e.method === 'API' ? 'API' : '本地模型';
+  $('peApiKey').value = e.apiKey || '';
+  $('peBaseUrl').value = e.apiBaseUrl || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
+  $('peModel').value = e.model || '';
+  /* v1.9.12：本地 GGUF 三个模型名（文生图 / 图生图 / 识图）已从界面移除，不再读写 */
+  /* v1.8.44：洗图区增强（工作流 QwenImagePromptOptimizer 节点） */
+  const m = d.mossEnhance || {};
+  $('meEnabled').checked = m.enabled !== false;
+  $('meEnabledSw').classList.toggle('on', m.enabled !== false);
+  $('meMethod').value = m.method === 'API' ? 'API' : '本地模型';
+  $('meApiKey').value = m.apiKey || '';
+  $('meBaseUrl').value = m.apiBaseUrl || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
+  $('meModel').value = m.model || '';
+  /* v1.9.121：文生图区提示词增强（config/t2i-enhance.json） */
+  const te = d.t2iEnhance || {};
+  if ($('teEnabled')) {
+    $('teEnabled').checked = te.enabled !== false;
+    $('teEnabledSw').classList.toggle('on', te.enabled !== false);
+    $('teMethod').value = te.method === '本地模型' ? '本地模型' : 'API';
+    $('teApiKey').value = te.apiKey || '';
+    $('teBaseUrl').value = te.apiBaseUrl || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
+    $('teModel').value = te.model || '';
+  }
+  if (d.error) msg('配置读取部分失败：' + d.error, 'bad');
+  if (!d.mossEnhance) inline('meMsg', '插件还是旧版，重启 Photoshop 后再打开本设置窗', 'bad');
+  try { if (typeof syncEnhUi === 'function') syncEnhUi(); } catch (e) { }
+}
+async function load(){
+  msg('正在读取配置…');
+  const r = await ipcRenderer.invoke('ps-request', { action: 'getSettings', params: {} });
+  if (r && r.ok) { fill(r.data); if (!r.data || !r.data.error) msg('配置已读取', 'ok'); }
+  else msg('读取失败：' + ((r && r.error) || '未知错误'), 'bad');
+  loadVersions();
+  agLoad();
+}
+function collect(){
+  return {
+    apiBase: ($('apiBase').value || '').trim(),
+    enhance: {
+      enabled: $('peEnabled').checked,
+      method: $('peMethod').value === 'API' ? 'API' : '本地模型',
+      apiKey: $('peApiKey').value || '',
+      apiBaseUrl: ($('peBaseUrl').value || '').trim() || 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      model: $('peModel').value || '',
+      /* v1.9.12：界面已移除本地 GGUF 三个模型名，保存时显式清空，避免旧的占位文字残留 */
+      localModels: { t2i: '', i2i: '', vision: '' }
+    },
+    /* v1.8.44：洗图区增强，写入工作流提示词优化节点 */
+    mossEnhance: {
+      enabled: $('meEnabled').checked,
+      method: $('meMethod').value === 'API' ? 'API' : '本地模型',
+      apiKey: $('meApiKey').value || '',
+      apiBaseUrl: ($('meBaseUrl').value || '').trim() || 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      model: $('meModel').value || ''
+    },
+    /* v1.9.121：文生图区提示词增强（纯文本工作流 prompt-enhance-t2i-v1 · config/t2i-enhance.json） */
+    t2iEnhance: {
+      enabled: $('teEnabled') ? $('teEnabled').checked : true,
+      method: ($('teMethod') && $('teMethod').value === '本地模型') ? '本地模型' : 'API',
+      apiKey: $('teApiKey') ? ($('teApiKey').value || '') : '',
+      apiBaseUrl: $('teBaseUrl') ? (($('teBaseUrl').value || '').trim() || 'https://dashscope.aliyuncs.com/compatible-mode/v1') : '',
+      model: $('teModel') ? ($('teModel').value || '') : '',
+      localModels: { t2i: '', i2i: '', vision: '' }
+    }
+  };
+}
+async function saveAll(){
+  msg('正在保存…');
+  const r = await ipcRenderer.invoke('ps-request', { action: 'saveSettings', params: collect() });
+  if (r && r.ok) { msg('已保存并生效', 'ok'); fill(r.data); }
+  else msg('保存失败：' + ((r && r.error) || '未知错误'), 'bad');
+}
+$('saveAll').onclick = saveAll;
+$('reload').onclick = load;
+$('peEnabledSw').onclick = () => {
+  const on = !$('peEnabled').checked;
+  $('peEnabled').checked = on;
+  $('peEnabledSw').classList.toggle('on', on);
+};
+/* v1.8.44：洗图区增强 —— 独立保存按钮，改模型名立刻生效 */
+$('meEnabledSw').onclick = () => {
+  const on = !$('meEnabled').checked;
+  $('meEnabled').checked = on;
+  $('meEnabledSw').classList.toggle('on', on);
+};
+$('meSave').onclick = async () => {
+  inline('meMsg', '正在保存…');
+  const r = await ipcRenderer.invoke('ps-request', { action: 'saveSettings', params: { mossEnhance: collect().mossEnhance } });
+  if (r && r.ok) inline('meMsg', '已保存并应用，下次跑图即用新配置', 'ok');
+  else inline('meMsg', '保存失败：' + ((r && r.error) || '未知错误'), 'bad');
+};
+$('saveApi').onclick = async () => {
+  const r = await ipcRenderer.invoke('ps-request', { action: 'saveSettings', params: { apiBase: $('apiBase').value.trim() } });
+  if (r && r.ok) inline('apiMsg', '已保存：' + (r.data && r.data.apiBase || ''), 'ok');
+  else inline('apiMsg', '失败：' + ((r && r.error) || '未知错误'), 'bad');
+};
+$('resetApi').onclick = () => { $('apiBase').value = 'http://127.0.0.1:8177'; $('saveApi').click(); };
+
+/* ── 功能展示（拖拽排序 + 勾选） ── */
+const FN_LABELS = {
+  removebg:'移除背景', huanzhuang:'换装', generate:'文生图',
+  upscale:'高清放大', h3restore:'H3高清修复 12K', aiupscale:'图像放大（Kandinsky）', mossxitu:'MOSS洗图',
+  yifu:'精修衣服', qwenall:'Qwen全能编辑', sdretouch:'SD皮肤修图', ronghe:'融图',
+  apiedit2:'API编辑（新）', apifill:'API·创成式填充', apioutpaint:'API·智能扩图', apilight:'API·打光预设', doubao:'豆包网页修图'
+};
+let fnCfg = { order: [], hidden: [] };
+function renderFnList(){
+  const box = $('fnList'); box.innerHTML = '';
+  const valid = k => Object.prototype.hasOwnProperty.call(FN_LABELS, k);
+  const order = (fnCfg.order.length ? fnCfg.order : Object.keys(FN_LABELS)).filter(valid);
+  const seq = order.slice();
+  for (const k of Object.keys(FN_LABELS)) if (seq.indexOf(k) < 0) seq.push(k);
+  seq.forEach((key) => {
+    const label = FN_LABELS[key] || key;
+    const row = document.createElement('div');
+    row.className = 'fnrow'; row.dataset.key = key; row.draggable = true;
+    const h = document.createElement('span'); h.className = 'handle'; h.textContent = '⋮⋮'; row.appendChild(h);
+    const ic = document.createElement('span'); ic.className = 'fnic'; ic.textContent = label.slice(0,1); row.appendChild(ic);
+    const nm = document.createElement('span'); nm.className = 'fnname'; nm.textContent = label; row.appendChild(nm);
+    const cb = document.createElement('input'); cb.type = 'checkbox';
+    cb.checked = fnCfg.hidden.indexOf(key) < 0;
+    cb.title = '在浮窗菜单中显示';
+    cb.onchange = () => {
+      if (cb.checked) fnCfg.hidden = fnCfg.hidden.filter(x => x !== key);
+      else if (fnCfg.hidden.indexOf(key) < 0) fnCfg.hidden.push(key);
+    };
+    row.appendChild(cb);
+    row.addEventListener('dragstart', (e) => {
+      row.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', key); } catch (er) { }
+    });
+    row.addEventListener('dragend', () => row.classList.remove('dragging'));
+    row.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+    row.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const from = e.dataTransfer.getData('text/plain');
+      if (!from || from === key) return;
+      const arr = seq.filter(x => x !== from);
+      const ti = arr.indexOf(key);
+      arr.splice(ti < 0 ? arr.length : ti, 0, from);
+      fnCfg.order = arr;
+      renderFnList();
+    });
+    box.appendChild(row);
+  });
+}
+(function initFns(){
+  const v = ipcRenderer.sendSync('get-panel-fns');
+  fnCfg = { order: (v && Array.isArray(v.order) ? v.order : []), hidden: (v && Array.isArray(v.hidden) ? v.hidden : []) };
+  fnCfg.order = fnCfg.order.filter(k => Object.prototype.hasOwnProperty.call(FN_LABELS, k));
+  fnCfg.hidden = fnCfg.hidden.filter(k => Object.prototype.hasOwnProperty.call(FN_LABELS, k));
+  renderFnList();
+})();
+$('saveFns').onclick = () => {
+  const seq = Array.from(document.querySelectorAll('.fnrow')).map(r => r.dataset.key);
+  fnCfg.order = seq;
+  ipcRenderer.send('set-panel-fns', { order: seq, hidden: fnCfg.hidden });
+  inline('fnsMsg', '已保存并同步到浮窗菜单', 'ok');
+};
+$('resetFns').onclick = () => {
+  fnCfg = { order: Object.keys(FN_LABELS).slice(), hidden: [] };
+  renderFnList();
+  ipcRenderer.send('set-panel-fns', { order: fnCfg.order, hidden: [] });
+  inline('fnsMsg', '已恢复默认顺序', 'ok');
+};
+
+/* ── v1.8.30：跑图日志（ComfyUI 控制台风格） ──────────────────────
+   数据来自主进程：状态日志 + tail 到的 ComfyUI engine.log / engine-error.log。
+   增量渲染（只追加新行、原地更新最后一条进度），避免每次全量重建导致闪烁；
+   用户手动往上滚时自动关掉「自动滚动」，滚回底部再打开。 */
+let logFilterMode = 'all';
+let logAutoScroll = true;
+let logRendered = 0;
+let logLastText = '';
+
+const LOG_LEVEL = { warn: 'WARN', err: 'ERR', prog: 'STEP', ok: 'OK', busy: 'RUN', eng: 'INFO', info: 'INFO' };
+
+function logVisible(l){
+  if (logFilterMode === 'warn') return l.kind === 'warn' || l.kind === 'err';
+  return true;
+}
+function paintLine(el, l){
+  el.className = 'logline ' + (l.kind || 'info');
+  const t = document.createElement('span'); t.className = 'lt'; t.textContent = l.t || '';
+  const v = document.createElement('span'); v.className = 'lv'; v.textContent = LOG_LEVEL[l.kind] || 'INFO';
+  const x = document.createElement('span'); x.className = 'tx'; x.textContent = l.text || '';
+  el.appendChild(t); el.appendChild(v); el.appendChild(x);
+}
+function renderLog(force){
+  const box = $('logbox');
+  const logs = [];
+  if (force) { box.innerHTML = ''; logRendered = 0; logLastText = ''; }
+  if (!logs.length){
+    if (!box.querySelector('.logempty')) {
+      box.innerHTML = '<div class="logempty">暂无日志<span>跑一张图，这里会出现模型加载、节点执行、采样进度与耗时</span></div>';
+    }
+    logRendered = 0; logLastText = '';
+    return;
+  }
+  if (logs.length < logRendered) { box.innerHTML = ''; logRendered = 0; }
+  const empty = box.querySelector('.logempty');
+  if (empty) empty.remove();
+
+  /* 进度行是原地替换最后一条的文本，条数不变但内容变了 —— 单独把末行重画 */
+  const tail = logs[logs.length - 1] || {};
+  const tailText = (tail.t || '') + '|' + (tail.text || '');
+  if (!force && logs.length === logRendered && tailText !== logLastText) {
+    const lastEl = box.lastElementChild;
+    if (lastEl && lastEl.classList.contains('logline') && logVisible(tail)) {
+      lastEl.innerHTML = '';
+      paintLine(lastEl, tail);
+    }
+  }
+
+  for (let i = logRendered; i < logs.length; i++) {
+    const l = logs[i];
+    if (!logVisible(l)) continue;
+    const d = document.createElement('div');
+    paintLine(d, l);
+    box.appendChild(d);
+  }
+  logRendered = logs.length;
+  logLastText = tailText;
+  if (logAutoScroll) box.scrollTop = box.scrollHeight;
+}
+function paintLogSrc(){
+  let info = { ok: false, dir: '' };
+  try { info = info; } catch (e) { }
+  const el = $('logSrc');
+  if (!el) return;
+  if (info.ok) {
+    /* 只显示末两级目录，全路径放 title —— 不然工具条会被撑到换行 */
+    const parts = String(info.dir).split(/[\\/]/).filter(Boolean);
+    const short = parts.length > 2 ? '…\\' + parts.slice(-2).join('\\') : String(info.dir);
+    el.innerHTML = '引擎日志 <b>' + short.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</b>';
+    el.title = info.dir;
+  } else {
+    el.textContent = '引擎日志：未定位到安装目录（跑图后会重试）';
+    el.title = '需要 8177 后端在运行才能顺着进程找到 logs 目录';
+  }
+}
+ipcRenderer.on('run-log', () => renderLog(false));
+$('clearLog').onclick = () => { ipcRenderer.send('clear-run-log'); renderLog(true); inline('logMsg', '已清空', 'ok'); };
+$('logFilter').onclick = (e) => {
+  const b = e.target.closest('b'); if (!b) return;
+  logFilterMode = b.dataset.f || 'all';
+  for (const x of $('logFilter').querySelectorAll('b')) x.classList.toggle('on', x === b);
+  renderLog(true);
+};
+$('logAuto').onclick = () => {
+  logAutoScroll = !logAutoScroll;
+  $('logAuto').classList.toggle('primary', logAutoScroll);
+  if (logAutoScroll) { const box = $('logbox'); box.scrollTop = box.scrollHeight; }
+  inline('logMsg', logAutoScroll ? '自动滚动已开' : '自动滚动已关', 'ok');
+};
+$('logCopy').onclick = () => {
+  const logs = [];
+  const text = logs.filter(logVisible).map(l => `${l.t || ''} ${(LOG_LEVEL[l.kind] || 'INFO').padEnd(4)} ${l.text || ''}`).join('\n');
+  try { ipcRenderer.send('copy-text', text); inline('logMsg', '已复制 ' + logs.filter(logVisible).length + ' 行', 'ok'); }
+  catch (e) { inline('logMsg', '复制失败', 'bad'); }
+};
+/* 用户往上翻时暂停自动滚动，避免正在看的内容被新日志推走 */
+$('logbox').addEventListener('scroll', () => {
+  const box = $('logbox');
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+  if (!atBottom && logAutoScroll) { logAutoScroll = false; $('logAuto').classList.remove('primary'); }
+});
+setTimeout(() => {
+  $('logAuto').classList.add('primary');   /* 默认开着，高亮表示当前状态 */
+  paintLogSrc();
+  renderLog(true);
+}, 60);
+/* 后端没连上时过几秒再定位一次（主进程 60 秒才重试一次） */
+setInterval(() => { try { paintLogSrc(); } catch (e) { } }, 4000);
+
+/* ── v1.9.13：版本号实时读取（插件版本走主进程 IPC；后端/引擎走主进程 HTTP 代理，避开 file:// 跨域） ── */
+async function loadVersions(){
+  const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+  set('verFloat', FLOAT_VERSION);
+  let pv = '';
+  try { pv = await ipcRenderer.invoke('lib-plugin-version'); } catch (e) { }
+  pv = pv ? ('v' + String(pv).replace(/^v/i, '')) : '未连接';
+  set('verPlugin', pv);
+  set('sideVer', '浮窗 ' + FLOAT_VERSION + ' · 插件 ' + pv);
+  set('aboutVer', '浮窗 ' + FLOAT_VERSION + ' · 插件 ' + pv);
+  let backend = '未连接', comfy = '未连接';
+  try {
+    const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'GET', url: String(apiBaseNow || '').replace(/\/+$/, '') + '/v1/health' });
+    if (r && r.ok && r.data && r.data.ok) {
+      backend = 'v' + (r.data.version || '?');
+      const pc = r.data.projectComfy || {};
+      comfy = pc.available ? ('v' + (pc.version || '?')) : '未启动';
+    }
+  } catch (e) { }
+  set('verBackend', backend);
+  set('verComfy', comfy);
+}
+
+/* 通用：把某一区（{enabled,method,apiKey,apiBaseUrl,model}）拿去后端 /v1/prompt-enhance/test 发一次最小 chat/completions */
+async function testEnhanceConfig(cfg, msgId, name){
+  const C = cfg || {};
+  if (C.method !== 'API') { inline(msgId, name + '当前是「本地模型」模式，不需要测接口；切到远程 API 并填完三项再测。', ''); return; }
+  if (!C.apiKey || !C.apiBaseUrl || !C.model) { inline(msgId, name + '请先把 api_key / api_base_url / model 三项填完整', 'bad'); return; }
+  inline(msgId, '正在测试 ' + C.model + ' …', '');
+  try {
+    const base = String(apiBaseNow || 'http://127.0.0.1:8177').replace(/\/+$/, '');
+    const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'POST', url: base + '/v1/prompt-enhance/test', body: Object.assign({}, C, { localModels: {} }) });
+    if (r && r.ok && r.data && r.data.ok) inline(msgId, '测试通过：' + r.data.model + ' 回复「' + String(r.data.preview || '').slice(0, 24) + '」', 'ok');
+    else inline(msgId, '测试失败：' + ((r && (r.error || (r.data && r.data.error))) || '未知错误'), 'bad');
+  } catch (e) { inline(msgId, '测试失败：' + ((e && e.message) || e), 'bad'); }
+}
+$('meTest').onclick = () => testEnhanceConfig(collect().mossEnhance, 'meMsg', '① 区');
+$('peTest').onclick = () => testEnhanceConfig(collect().enhance, 'peMsg', '② 区');
+/* ② 区独立保存 */
+$('peSave').onclick = async () => {
+  inline('peMsg', '正在保存…');
+  const r = await ipcRenderer.invoke('ps-request', { action: 'saveSettings', params: { enhance: collect().enhance } });
+  if (r && r.ok) inline('peMsg', '已保存并应用，下次点「✦ 提示词增强」即用新配置', 'ok');
+  else inline('peMsg', '保存失败：' + ((r && r.error) || '未知错误'), 'bad');
+};
+/* v1.9.121：③ 区 · 文生图区提示词增强（文字按钮，纯文本工作流，不需要 PS 主图） */
+$('teEnabledSw').onclick = () => {
+  const on = !$('teEnabled').checked;
+  $('teEnabled').checked = on;
+  $('teEnabledSw').classList.toggle('on', on);
+};
+$('teTest').onclick = () => testEnhanceConfig(collect().t2iEnhance, 'teMsg', '③ 区');
+$('teSave').onclick = async () => {
+  inline('teMsg', '正在保存…');
+  const r = await ipcRenderer.invoke('ps-request', { action: 'saveSettings', params: { t2iEnhance: collect().t2iEnhance } });
+  if (r && r.ok) inline('teMsg', '已保存并应用，下次点文生图「提示词增强」即用新配置', 'ok');
+  else inline('teMsg', '保存失败：' + ((r && r.error) || '未知错误'), 'bad');
+};
+
+/* ── v0.1.0：提示词优化页整理后的状态徽标 / 本地模型隐藏 API 项 / 显示密钥 / 填百炼默认 / 通用 API 状态 ── */
+const ENH_CARDS = {
+  me: { enabled: 'meEnabled', method: 'meMethod', key: 'meApiKey', base: 'meBaseUrl', model: 'meModel', pill: 'mePill' },
+  pe: { enabled: 'peEnabled', method: 'peMethod', key: 'peApiKey', base: 'peBaseUrl', model: 'peModel', pill: 'pePill' },
+  te: { enabled: 'teEnabled', method: 'teMethod', key: 'teApiKey', base: 'teBaseUrl', model: 'teModel', pill: 'tePill' }
+};
+function syncEnhUi(){
+  for (const p of Object.keys(ENH_CARDS)) {
+    const c = ENH_CARDS[p]; const en = $(c.enabled), me = $(c.method), k = $(c.key), b = $(c.base), m = $(c.model), pillEl = $(c.pill);
+    if (!en || !me) continue;
+    const method = me.value === 'API' ? 'API' : '本地模型';
+    for (const el of document.querySelectorAll('.enhapi[data-api="' + p + '"]')) el.classList.toggle('off', method !== 'API');
+    if (pillEl) {
+      const enabled = !!en.checked;
+      const ready = method !== 'API' || (!!(k && k.value.trim()) && !!(b && b.value.trim()) && !!(m && m.value.trim()));
+      let txt, cls;
+      if (!enabled) { txt = '○ 未启用'; cls = ''; }
+      else if (!ready) { txt = '△ 待补全 Key / 地址 / 模型'; cls = 'warn'; }
+      else if (method === 'API') { txt = '● 已启用 · API · ' + (m.value.trim() || ''); cls = 'ok'; }
+      else { txt = '● 已启用 · 本地模型'; cls = 'ok'; }
+      pillEl.textContent = txt; pillEl.className = 'apipill ' + cls;
+    }
+  }
+  try {
+    const pillEl = $('agPill'); if (pillEl && $('agBaseUrl')) {
+      const ok = !!(($('agBaseUrl').value || '').trim() && ($('agApiKey').value || '').trim() && ($('agModel').value || '').trim());
+      pillEl.textContent = ok ? ('● 已配置 · ' + ($('agModel').value || '').trim()) : '○ 未配置完整';
+      pillEl.className = 'apipill' + (ok ? ' ok' : '');
+    }
+  } catch (e) { }
+}
+(function bindEnhUi(){
+  for (const p of Object.keys(ENH_CARDS)) {
+    const c = ENH_CARDS[p];
+    for (const id of [c.enabled, c.method, c.key, c.base, c.model]) {
+      const el = $(id); if (!el) continue;
+      el.addEventListener('input', syncEnhUi); el.addEventListener('change', syncEnhUi);
+    }
+  }
+  for (const btn of document.querySelectorAll('[data-eye]')) {
+    btn.addEventListener('click', () => {
+      const i = $(btn.getAttribute('data-eye')); if (!i) return;
+      const show = i.type === 'password'; i.type = show ? 'text' : 'password'; btn.textContent = show ? '隐藏' : '显示';
+    });
+  }
+  for (const btn of document.querySelectorAll('[data-fillds]')) {
+    btn.addEventListener('click', () => {
+      const c = ENH_CARDS[btn.getAttribute('data-fillds')]; if (!c) return;
+      const b = $(c.base), m = $(c.model);
+      if (b) b.value = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
+      if (m && !m.value.trim()) m.value = 'deepseek-v4.1-flash-1214';
+      const st = $(c.method); if (st && !st.value) st.value = 'API';
+      syncEnhUi();
+    });
+  }
+  for (const id of ['agBaseUrl', 'agApiKey', 'agModel']) { const el = $(id); if (el) { el.addEventListener('input', syncEnhUi); el.addEventListener('change', syncEnhUi); } }
+  syncEnhUi();
+})();
+
+/* ── v1.9.44 / v1.9.45：本地 SD WebUI 地址 + 全套修图参数（后端 config/sd-retouch.json） ── */
+function sdBase(){ return String(apiBaseNow || 'http://127.0.0.1:8177').replace(/\/+$/, ''); }
+function sdNormAddr(v){
+  let a = String(v || '').trim(); if (!a) return 'http://127.0.0.1:7860';
+  if (!/^https?:\/\//i.test(a)) a = 'http://' + a; return a.replace(/\/+$/, '');
+}
+const SD_DEFAULT_SAMPLERS = ['DPM++ 2M', 'DPM++ 2M SDE', 'DPM++ SDE', 'DPM++ 2M Karras', 'Euler a', 'Euler', 'DDIM', 'UniPC'];
+const SD_PROMPT_CHIPS = [
+  ['女', '1girl'], ['男', '1man'], ['小孩', '1child'], ['成熟男', '1oldman'], ['成熟女', '1oldwoman'],
+  ['微笑', 'smile'], ['草坪', 'lush green lawn'], ['花朵', 'blooming flowers'], ['植物', 'plants'],
+  ['雪山', 'majestic snow-covered mountains in the background'], ['头发', 'hair']
+];
+let sdModelsCache = [], sdSamplersCache = [];
+let sdSavedAddress = '';
+function sdSetSelectOptions(sel, list, value, placeholder){
+  if (!sel) return;
+  const cur = value != null ? value : sel.value;
+  const vals = list.slice(); if (cur && vals.indexOf(cur) < 0) vals.unshift(cur);
+  sel.innerHTML = (placeholder != null ? '<option value="">' + placeholder + '</option>' : '') + vals.map(v => '<option value="' + String(v).replace(/"/g, '&quot;') + '">' + String(v) + '</option>').join('');
+  if (cur && vals.indexOf(cur) >= 0) sel.value = cur; else if (placeholder == null && vals.length) sel.value = vals[0];
+}
+function sdQualityGet(){ const b = document.querySelector('#sdQuality b.on'); return (b && b.getAttribute('data-v')) || 'quality'; }
+function sdQualitySet(v){ for (const b of document.querySelectorAll('#sdQuality b')) b.classList.toggle('on', b.getAttribute('data-v') === v); }
+function sdDenoiseSet(v){ v = Math.max(0.01, Math.min(1, Math.round((Number(v) || 0.35) * 100) / 100)); if ($('sdDenoise')) $('sdDenoise').value = String(v); if ($('sdDenoiseNum')) $('sdDenoiseNum').value = String(v); try { paintRange($('sdDenoise')); } catch (e) { } }
+function sdFillConfig(cfg){
+  const c = cfg || {};
+  if ($('sdAddr')) $('sdAddr').value = sdNormAddr(c.address || 'http://127.0.0.1:7860');
+  sdSetSelectOptions($('sdModel'), sdModelsCache, c.model || '', '跟随 SD 当前模型');
+  sdSetSelectOptions($('sdSampler'), sdSamplersCache.length ? sdSamplersCache : SD_DEFAULT_SAMPLERS, c.sampler || 'DPM++ 2M');
+  if ($('sdSteps')) $('sdSteps').value = String(Number(c.steps) || 25);
+  if ($('sdCfg')) $('sdCfg').value = String(Number(c.cfg) || 6);
+  if ($('sdMax')) $('sdMax').value = String(Number(c.maxSize) || 1408);
+  sdQualitySet(['fast', 'quality', 'hd'].includes(c.quality) ? c.quality : 'quality');
+  sdDenoiseSet(c.denoise != null ? c.denoise : 0.35);
+  if ($('sdPrompt')) $('sdPrompt').value = c.prompt || '';
+  if ($('sdNeg')) $('sdNeg').value = c.negativePrompt || '';
+}
+function sdCollect(){
+  const steps = Math.max(1, Math.min(150, Math.round(Number($('sdSteps') && $('sdSteps').value) || 25)));
+  const cfgv = Math.max(1, Math.min(30, Number($('sdCfg') && $('sdCfg').value) || 6));
+  const maxSize = Math.round(Math.max(512, Math.min(3072, Number($('sdMax') && $('sdMax').value) || 1408)) / 8) * 8;
+  const dv = Math.max(0.01, Math.min(1, Math.round((Number($('sdDenoiseNum') && $('sdDenoiseNum').value) || 0.35) * 100) / 100));
+  return {
+    engine: 'forge',
+    address: sdNormAddr($('sdAddr') && $('sdAddr').value),
+    model: ($('sdModel') && $('sdModel').value) || '',
+    sampler: ($('sdSampler') && $('sdSampler').value) || 'DPM++ 2M',
+    steps: steps, cfg: cfgv, maxSize: maxSize, denoise: dv,
+    quality: sdQualityGet(),
+    prompt: ($('sdPrompt') && $('sdPrompt').value) || '',
+    negativePrompt: ($('sdNeg') && $('sdNeg').value) || '',
+  };
+}
+async function sdRefreshFromStatus(showMsg){
+  try {
+    const st = await ipcRenderer.invoke('shuaihu-http-json', { method: 'GET', url: sdBase() + '/v1/sd/status' });
+    const d = (st && st.ok && st.data) || null; if (!d) return null;
+    if (Array.isArray(d.models) && d.models.length) { sdModelsCache = d.models.map(m => m.title || m.model_name).filter(Boolean); }
+    if (Array.isArray(d.samplers) && d.samplers.length) { sdSamplersCache = d.samplers.slice(); }
+    const cfg = d.config || sdCollect();
+    /* 刷新下拉列表但保留已选值 */
+    sdSetSelectOptions($('sdModel'), sdModelsCache, cfg.model || '', '跟随 SD 当前模型');
+    sdSetSelectOptions($('sdSampler'), sdSamplersCache.length ? sdSamplersCache : SD_DEFAULT_SAMPLERS, cfg.sampler || 'DPM++ 2M');
+    if (showMsg) {
+      if (d.connected) inline('sdMsg', 'SD 已连接：' + d.address + ' · 当前模型：' + (d.currentModel || '（未知）'), 'ok');
+      else inline('sdMsg', '地址已保存，但连不上 SD：' + (d.error || '请检查地址/端口或 SD 是否已启动'), 'bad');
+    }
+    return d;
+  } catch (e) { if (showMsg) inline('sdMsg', '检测 SD 失败：' + ((e && e.message) || e), 'bad'); return null; }
+}
+async function sdLoad(){
+  /* 先画默认下拉与快捷词 */
+  if ($('sdSampler') && !$('sdSampler').options.length) sdSetSelectOptions($('sdSampler'), SD_DEFAULT_SAMPLERS, 'DPM++ 2M');
+  if ($('sdModel') && !$('sdModel').options.length) sdSetSelectOptions($('sdModel'), [], '', '跟随 SD 当前模型');
+  if ($('sdPromptChips') && !$('sdPromptChips').children.length) {
+    $('sdPromptChips').innerHTML = SD_PROMPT_CHIPS.map(p => '<button type="button" class="chip" data-sdw="' + p[1].replace(/"/g, '&quot;') + '" title="' + p[1].replace(/"/g, '&quot;') + '">' + p[0] + '</button>').join('');
+    $('sdPromptChips').onclick = (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('[data-sdw]') : null; if (!b || !$('sdPrompt')) return;
+      const w = b.getAttribute('data-sdw'); const cur = String($('sdPrompt').value || '').trim();
+      $('sdPrompt').value = cur ? (cur.replace(/[,\s，]+$/, '') + ', ' + w) : w; $('sdPrompt').focus();
+    };
+  }
+  try {
+    const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'GET', url: sdBase() + '/v1/sd/config' });
+    const d = (r && r.ok && r.data) || null;
+    if (d && d.address) { sdFillConfig(d); sdSavedAddress = String(d.address || ''); inline('sdMsg', '配置已读取：' + d.address + '（' + (d.model || '跟随 SD 当前模型') + '）', ''); sdRefreshFromStatus(false); }
+    else { sdFillConfig({}); inline('sdMsg', '读取 SD 配置失败：' + ((r && (r.error || (r.data && r.data.error))) || '后端未响应'), 'bad'); }
+  } catch (e) { sdFillConfig({}); inline('sdMsg', '读取 SD 配置失败：' + ((e && e.message) || e), 'bad'); }
+}
+async function sdApplyForgePort(reason){
+  try {
+    const r = await ipcRenderer.invoke('forge-control', { action: 'apply-config' });
+    if (r && r.ok) {
+      const st = r.status || {};
+      if (st.local === false) inline('sdMsg', (reason || '已应用') + '：当前是远程 SD 地址，本地 Forge 不启动', '');
+      else inline('sdMsg', (reason || '已应用') + '：正在按新端口 ' + (st.port || '') + ' 重启本地 SD 引擎，加载约需 20–40 秒…', '');
+    } else inline('sdMsg', '已保存；但通知本地 SD 引擎重启失败：' + ((r && r.error) || '工作台运行端未运行'), 'bad');
+  } catch (e) { inline('sdMsg', '已保存；但通知本地 SD 引擎重启失败：' + ((e && e.message) || e), 'bad'); }
+}
+async function sdSaveTest(){
+  const body = sdCollect();
+  if ($('sdAddr')) $('sdAddr').value = body.address;
+  const addrChanged = !!sdSavedAddress && body.address !== sdSavedAddress;
+  inline('sdMsg', '正在保存并连接 ' + body.address + ' …');
+  try {
+    const s = await ipcRenderer.invoke('shuaihu-http-json', { method: 'POST', url: sdBase() + '/v1/sd/config', body: body });
+    if (!(s && s.ok)) throw new Error((s && (s.error || (s.data && s.data.error))) || '保存失败');
+    sdFillConfig(s.data && s.data.address ? s.data : body);
+    sdSavedAddress = body.address;
+    if (addrChanged) { await sdApplyForgePort('配置已保存'); return; }
+    await sdRefreshFromStatus(true);
+  } catch (e) { inline('sdMsg', '保存失败：' + ((e && e.message) || e), 'bad'); }
+}
+if ($('sdRestartForge')) $('sdRestartForge').onclick = async () => { await sdApplyForgePort('已发送重启请求'); };
+if ($('sdQuality')) $('sdQuality').onclick = (e) => { const b = e.target.closest('b'); if (!b) return; sdQualitySet(b.getAttribute('data-v')); };
+if ($('sdDenoise')) $('sdDenoise').oninput = () => sdDenoiseSet($('sdDenoise').value);
+if ($('sdDenoiseNum')) $('sdDenoiseNum').oninput = () => sdDenoiseSet($('sdDenoiseNum').value);
+for (const b of document.querySelectorAll('.sd-dn')) b.onclick = () => sdDenoiseSet(b.getAttribute('data-d'));
+if ($('sdFetch')) $('sdFetch').onclick = async () => {
+  const body = sdCollect(); if ($('sdAddr')) $('sdAddr').value = body.address;
+  inline('sdMsg', '正在保存地址并拉取 SD 模型/采样器列表…');
+  try {
+    const s = await ipcRenderer.invoke('shuaihu-http-json', { method: 'POST', url: sdBase() + '/v1/sd/config', body: body });
+    if (!(s && s.ok)) throw new Error((s && (s.error || (s.data && s.data.error))) || '保存失败');
+    const d = await sdRefreshFromStatus(false);
+    if (d && d.connected) inline('sdMsg', '拉取成功：模型 ' + sdModelsCache.length + ' 个 / 采样器 ' + sdSamplersCache.length + ' 个 · 当前模型：' + (d.currentModel || '（未知）'), 'ok');
+    else inline('sdMsg', '连不上 SD，拉不到列表：' + ((d && d.error) || '请检查地址/端口或 SD 是否已启动'), 'bad');
+  } catch (e) { inline('sdMsg', '拉取失败：' + ((e && e.message) || e), 'bad'); }
+};
+if ($('sdSave')) $('sdSave').onclick = sdSaveTest;
+if ($('sdReset')) $('sdReset').onclick = () => { sdFillConfig({ address: 'http://127.0.0.1:7860', model: '', sampler: 'DPM++ 2M', steps: 25, cfg: 6, maxSize: 1408, denoise: 0.35, quality: 'quality', prompt: '', negativePrompt: '' }); sdSaveTest(); };
+sdLoad();
+
+/* ── v1.9.14：通用 API 编辑配置（后端 /v1/api-generic） ── */
+/* v1.9.27：羽境生图模型预设（= 插件「API编辑（新）」15 个 + 旧版 5 个）。给别人的时候删掉这个数组 / 清空 config/api-generic.json 即可 */
+const AG_YUJING_MODELS = [
+  'MJ-niji_8','MJ-v8.2','gpt-image-2','gpt-image-2.5-flare','gpt-image-2.5-flare-原生官流','gpt-image-2.5-sunburst','gpt-image-2.5-sunburst-原生官流','gpt-image-2.6-flare','gpt-image-2.6-flare-原生官流','gpt-image-2.6-sunburst','gpt-image-2.6-sunburst-原生官流','hy-image-v3.5-preview','nano-banana-2','nano-banana-2-2k','nano-banana-2-4k','nano-banana-2.1','nano-banana-2.1-2k','nano-banana-2.1-4k','nano-banana-3','nano-banana-3-2k','nano-banana-3-4k','nano-banana-3-8k','nano-banana-pro','nano-banana-pro-2k','nano-banana-pro-4k','seedream-4.5','seedream-5.0-flash','seedream-5.0-pro','seedream-5.5','芭蕉 2 1K（特惠）','芭蕉 2 2K（特惠）','芭蕉 2 4K（特惠）','芭蕉 2.1 1K（特惠）','芭蕉 2.1 2K（特惠）','芭蕉 2.1 4K（特惠）','芭蕉 pro 1K（特惠）','芭蕉 pro 2K（特惠）','芭蕉 pro 4K（特惠）'
+];
+/* v1.9.30：ZhenZhen AI（https://api.seedance.nz/v1）能跑图改图/图生图的模型（取自其公开 /api/pricing，与羽境那套定位相近） */
+const AG_SEEDANCE_MODELS = [
+  'dola-seedream-5.0-flash-i2i','dola-seedream-5.0-flash-layer-decomposition','dola-seedream-5.0-flash-t2i','dola-seedream-5.0-pro-i2i','dola-seedream-5.0-pro-layer-decomposition','dola-seedream-5.0-pro-t2i','dola-seedream-5.5-i2i','dola-seedream-5.5-layer-decomposition','dola-seedream-5.5-t2i','flux-3-image','flux-3-image-i2i','flux-3-image-klein-i2i','flux-3-image-klein-t2i','flux-3-image-t2i','flux-3.1-image','ideogram-v4.6','ideogram-v4.6-edit','kling-v4-image','kling-v4-long-image','krea-v3-i2i','krea-v3-t2i','mai-image-2-6','mai-image-2-6-flash','mai-image-2-7','mai-image-2-7-flash','midjourney-edits','midjourney-inpaint','minimax-h3-image','seedream-v5-flash-i2i','seedream-v5-flash-layer-decomposition','seedream-v5-flash-t2i','seedream-v5-pro-i2i','seedream-v5-pro-layer-decomposition','seedream-v5-pro-t2i','seedream-v5.5-i2i','seedream-v5.5-layer-decomposition','seedream-v5.5-t2i','wan-2.7-global-i2i','wan-2.7-global-i2i-pro','wan-2.7-global-t2i','zhenzhen-ideogram-4.6','zhenzhen-image-g-v2-lowprice','zhenzhen-image-g-v2.5-flare','zhenzhen-image-g-v2.5-lowprice','zhenzhen-image-g-v2.5-sunburst','zhenzhen-image-g-v2.6-flare','zhenzhen-image-g-v2.6-lowprice','zhenzhen-image-g-v2.6-sunburst','zhenzhen-image-g2-i2i','zhenzhen-image-g2-t2i','zhenzhen-image-gk-v15-edit','zhenzhen-image-gk-v2-edit','zhenzhen-image-gk-v2-region-edit','zhenzhen-image-hy-v3.5-preview','zhenzhen-image-muse','zhenzhen-image-muse2','zhenzhen-image-nb-2','zhenzhen-image-nb-2-lite','zhenzhen-image-nb-2.1','zhenzhen-image-nb-2.1-lowprice','zhenzhen-image-nb-3','zhenzhen-image-nb-3-layer-decomposition','zhenzhen-image-nb-3-layer-decomposition-lowprice','zhenzhen-image-nb-3-lowprice','zhenzhen-image-nb-flash','zhenzhen-image-nb-pro','zhenzhen-image-nb-pro-lowprice'
+];
+/* v1.9.29：用户自己添加的模型名（存到 config/api-generic.json 的 customModels；浮窗「API编辑（通用）」模型胶囊和这里的按钮都会出现） */
+let agCustomModels = [];
+const agEsc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+/* v1.9.103：按当前「接口地址」只显示对应平台的模型（羽境地址 → 羽境模型；贞贞地址 → 贞贞模型；其它中转站 → 只列自定义模型） */
+function agProviderOf(baseUrl){
+  const u = String(baseUrl || '').toLowerCase();
+  if (/seedance|zhenzhen/.test(u)) return 'zhenzhen';
+  if (/yujing/.test(u)) return 'yujing';
+  return u ? 'other' : 'yujing';
+}
+function agRenderChips(){
+  const dl = $('agModels'), box = $('agModelChips'); if (!box) return;
+  const prov = agProviderOf($('agBaseUrl') ? $('agBaseUrl').value : '');
+  const preset = prov === 'zhenzhen' ? AG_SEEDANCE_MODELS : prov === 'yujing' ? AG_YUJING_MODELS : [];
+  const otherSet = {}; for (const m of (prov === 'zhenzhen' ? AG_YUJING_MODELS : AG_SEEDANCE_MODELS)) otherSet[m] = 1;
+  const presetSet = {}; for (const m of preset) presetSet[m] = 1;
+  const seen = {}; for (const m of AG_YUJING_MODELS) seen[m] = 1; for (const m of AG_SEEDANCE_MODELS) seen[m] = 1;
+  const customs = []; for (const raw of agCustomModels) { const m = String(raw || '').trim(); if (!m || seen[m] || otherSet[m]) continue; seen[m] = 1; customs.push(m); }
+  const cur = $('agModel') ? ($('agModel').value || '').trim() : '';
+  if (dl) dl.innerHTML = preset.concat(customs).map(m => '<option value="' + agEsc(m) + '"></option>').join('');
+  const chip = (m, extra) => '<button type="button" class="chip' + (m === cur ? ' on' : '') + '" data-ag-model="' + agEsc(m) + '"' + (extra || '') + '>' + agEsc(m) + '</button>';
+  let html = '';
+  if (prov === 'zhenzhen') html += '<span class="ag-grp">贞贞 AI 模型（api.seedance.nz · 当前接口地址是贞贞）</span>' + AG_SEEDANCE_MODELS.map(m => chip(m)).join('');
+  else if (prov === 'yujing') html += '<span class="ag-grp">羽境模型（yjapi.yujing-ai.cn · 当前接口地址是羽境）</span>' + AG_YUJING_MODELS.map(m => chip(m)).join('');
+  else html += '<span class="ag-grp">自定义中转站（当前接口地址不是羽境/贞贞，只列自定义模型）</span>';
+  if (customs.length) html += '<span class="ag-grp">自定义模型</span>' + customs.map(m => chip(m, ' data-ag-custom="1" title="自定义模型（按住 Alt 点击可移除）" style="border-style:dashed"')).join('');
+  box.innerHTML = html;
+  if ($('agCustomClear')) $('agCustomClear').style.display = customs.length ? '' : 'none';
+}
+async function agSaveCustom(nextList){
+  /* 只改 customModels：其余字段用后端已保存的配置（避免把「模型框里点了但还没点保存」的临时值顺手存进去） */
+  let cur = null;
+  try { const g = await ipcRenderer.invoke('shuaihu-http-json', { method: 'GET', url: agBase() + '/v1/api-generic' }); if (g && g.ok && g.data) cur = g.data; } catch (e) { }
+  const body = cur
+    ? { baseUrl: cur.baseUrl || '', apiKey: cur.apiKey || '', model: cur.model || '', protocol: cur.protocol || 'auto', customModels: nextList }
+    : Object.assign(agForm(), { customModels: nextList });
+  const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'POST', url: agBase() + '/v1/api-generic', body });
+  if (r && r.ok && r.data) {
+    agCustomModels = Array.isArray(r.data.customModels) ? r.data.customModels.slice() : nextList.slice();
+    if (r.data.model && $('agModel') && !$('agModel').value.trim()) $('agModel').value = r.data.model;
+    agRenderChips();
+    const curModel = $('agModel') ? $('agModel').value.trim() : '';
+    for (const c of document.querySelectorAll('#agModelChips .chip')) c.classList.toggle('on', c.getAttribute('data-ag-model') === curModel);
+    return r.data;
+  }
+  throw new Error((r && (r.error || (r.data && r.data.error))) || '保存失败');
+}
+(function initAgPresets(){
+  const box = $('agModelChips');
+  agRenderChips();
+  if (box) {
+    box.onclick = async (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('[data-ag-model]') : null; if (!b) return;
+      const m = b.getAttribute('data-ag-model');
+      if (b.getAttribute('data-ag-custom') && e.altKey) {
+        try { await agSaveCustom(agCustomModels.filter(x => x !== m)); inline('agAddModelsMsg', '已移除自定义模型：' + m, 'ok'); }
+        catch (err) { inline('agAddModelsMsg', '移除失败：' + ((err && err.message) || err), 'bad'); }
+        return;
+      }
+      if ($('agModel')) { $('agModel').value = m; $('agModel').focus(); }
+      for (const c of box.querySelectorAll('.chip')) c.classList.toggle('on', c === b);
+      inline('agMsg', '已填入模型：' + m + '（点右侧「保存」生效）', '');
+    };
+  }
+  if ($('agAddModelsBtn')) $('agAddModelsBtn').onclick = async () => {
+    const raw = ($('agAddModels') && $('agAddModels').value) || '';
+    const parts = raw.split(/[,，、;；\n\r]+/).map(x => x.trim().slice(0, 120)).filter(Boolean);
+    if (!parts.length) { inline('agAddModelsMsg', '请先输入模型名（多个用逗号或顿号分隔）', 'bad'); return; }
+    const merged = agCustomModels.slice(); for (const m of parts) if (!merged.includes(m)) merged.push(m);
+    try {
+      inline('agAddModelsMsg', '正在保存自定义模型…');
+      await agSaveCustom(merged);
+      if ($('agAddModels')) $('agAddModels').value = '';
+      inline('agAddModelsMsg', '已添加 ' + parts.length + ' 个模型：' + parts.join('、') + '（已出现在上方按钮，浮窗模型胶囊里也能选到）', 'ok');
+    } catch (e) { inline('agAddModelsMsg', '添加失败：' + ((e && e.message) || e), 'bad'); }
+  };
+  if ($('agCustomClear')) $('agCustomClear').onclick = async () => {
+    try { inline('agAddModelsMsg', '正在清空自定义模型…'); await agSaveCustom([]); inline('agAddModelsMsg', '已清空自定义模型', 'ok'); }
+    catch (e) { inline('agAddModelsMsg', '清空失败：' + ((e && e.message) || e), 'bad'); }
+  };
+  /* v1.9.30：平台快捷入口 —— 只改接口地址，已填的 Key 不动 */
+  if ($('agUseYujing')) $('agUseYujing').onclick = () => { if ($('agBaseUrl')) $('agBaseUrl').value = 'https://yjapi.yujing-ai.cn/v1'; try { agRenderChips(); } catch (e) { } inline('agMsg', '已填入羽境地址 https://yjapi.yujing-ai.cn/v1（上方模型已切换为羽境模型，记得点右侧「保存」）', ''); };
+  if ($('agUseSeedance')) $('agUseSeedance').onclick = () => { if ($('agBaseUrl')) $('agBaseUrl').value = 'https://api.seedance.nz/v1'; try { agRenderChips(); } catch (e) { } inline('agMsg', '已填入 ZhenZhen AI 地址 https://api.seedance.nz/v1（上方模型已切换为贞贞模型；填上你的 API Key 后点「保存」）', ''); };
+  if ($('agBaseUrl')) $('agBaseUrl').addEventListener('input', () => { try { agRenderChips(); } catch (e) { } });
+  const openSeed = () => { try { require('electron').shell.openExternal('https://api.seedance.nz/pricing?capability=image-to-image'); } catch (e) { } };
+  if ($('agOpenSeedance')) $('agOpenSeedance').onclick = openSeed;
+  if ($('openSeedancePricing')) $('openSeedancePricing').onclick = (e) => { e.preventDefault(); openSeed(); };
+})();
+function agBase(){ return String(apiBaseNow || 'http://127.0.0.1:8177').replace(/\/+$/, ''); }
+function agFill(cfg){
+  if (!cfg) return;
+  $('agBaseUrl').value = cfg.baseUrl || '';
+  $('agApiKey').value = cfg.apiKey || '';
+  $('agModel').value = cfg.model || '';
+  agCustomModels = Array.isArray(cfg.customModels) ? cfg.customModels.slice() : [];
+  try { agRenderChips(); for (const c of document.querySelectorAll('#agModelChips .chip')) c.classList.toggle('on', c.getAttribute('data-ag-model') === (cfg.model || '')); } catch (e) { }
+  $('agProtocol').value = ['auto', 'generations', 'edits'].includes(cfg.protocol) ? cfg.protocol : 'auto';
+  try { if (typeof syncEnhUi === 'function') syncEnhUi(); } catch (e) { }
+}
+async function agLoad(){
+  try {
+    const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'GET', url: agBase() + '/v1/api-generic' });
+    if (r && r.ok && r.data) {
+      agFill(r.data);
+      inline('agMsg', r.data.baseUrl ? '配置已读取' : '还没配置：填好 1/2/3 项后点「保存」', r.data.baseUrl ? 'ok' : '');
+    } else inline('agMsg', '读取失败：' + ((r && (r.error || (r.data && r.data.error))) || '后端未启动或还是旧版（重启软件后生效）'), 'bad');
+  } catch (e) { inline('agMsg', '读取失败：' + ((e && e.message) || e), 'bad'); }
+}
+function agForm(){ return { baseUrl: ($('agBaseUrl').value || '').trim(), apiKey: $('agApiKey').value || '', model: ($('agModel').value || '').trim(), protocol: $('agProtocol').value, customModels: agCustomModels.slice() }; }
+$('agFetch').onclick = async () => {
+  const f = agForm();
+  if (!f.baseUrl) { inline('agMsg', '请先填「接口地址」', 'bad'); return; }
+  inline('agMsg', '正在从接口拉取模型列表…');
+  try {
+    const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'POST', url: agBase() + '/v1/api-generic/models', body: f });
+    if (r && r.ok && r.data && r.data.ok) {
+      const list = Array.isArray(r.data.models) ? r.data.models : [];
+      $('agModels').innerHTML = list.map(m => '<option value="' + String(m.id).replace(/"/g, '&quot;') + '"></option>').join('');
+      inline('agMsg', '拉取成功：' + list.length + ' 个模型（在「模型」输入框里下拉选择，或直接手填）', 'ok');
+      $('agHint').textContent = '可用模型（' + list.length + '）：' + list.slice(0, 40).map(m => m.id).join('、') + (list.length > 40 ? ' …' : '');
+      if (!$('agModel').value.trim() && list.length) $('agModel').value = list[0].id;
+    } else inline('agMsg', '拉取失败：' + ((r && (r.error || (r.data && r.data.error))) || '未知错误'), 'bad');
+  } catch (e) { inline('agMsg', '拉取失败：' + ((e && e.message) || e), 'bad'); }
+};
+$('agSave').onclick = async () => {
+  const f = agForm();
+  if (!f.baseUrl || !f.apiKey || !f.model) { inline('agMsg', '请把 接口地址 / API Key / 模型 三项都填上再保存', 'bad'); return; }
+  inline('agMsg', '正在保存…');
+  try {
+    const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'POST', url: agBase() + '/v1/api-generic', body: f });
+    if (r && r.ok && r.data) { agFill(r.data); inline('agMsg', '已保存：' + r.data.model + ' @ ' + r.data.baseUrl + ' · 去浮窗「API编辑（通用）」区即可使用', 'ok'); }
+    else inline('agMsg', '保存失败：' + ((r && (r.error || (r.data && r.data.error))) || '未知错误'), 'bad');
+  } catch (e) { inline('agMsg', '保存失败：' + ((e && e.message) || e), 'bad'); }
+};
+
+/* ── v1.9.16：界面主题（色调）切换 ── */
+const SH_THEMES = [
+  { id: '', name: '极夜青（默认）', desc: '深蓝黑 + 青绿 · 原版', bg: '#161c26', c1: '#5eead4', c2: '#2dd4bf' },
+  { id: 'rose', name: '樱粉 · 女士', desc: '深梅底 + 玫瑰粉', bg: '#1b1319', c1: '#ff8fb8', c2: '#f472b6' },
+  { id: 'ocean', name: '曜石蓝 · 男士', desc: '深海军蓝 + 钢蓝', bg: '#0f1621', c1: '#6fb7ff', c2: '#3b82f6' },
+  { id: 'fashion', name: '紫夜 · 时尚', desc: '暗紫底 + 紫罗兰', bg: '#17111f', c1: '#c79bff', c2: '#a855f7' },
+  { id: 'tech', name: '电光 · 科技', desc: '近黑底 + 电光青', bg: '#0a0f15', c1: '#38e8ff', c2: '#0ea5e9' },
+  { id: 'china', name: '墨金 · 中国风', desc: '暖墨底 + 鎏金朱砂', bg: '#171310', c1: '#e3b866', c2: '#c8443a' }
+];
+const SH_THEME_KEY = 'shuaihu.ui.theme';
+function shThemeCur(){ try { const v = localStorage.getItem(SH_THEME_KEY) || ''; return SH_THEMES.some(t => t.id === v) ? v : ''; } catch (e) { return ''; } }
+function renderThemeCards(){
+  const box = $('themeGrid'); if (!box) return;
+  const cur = shThemeCur();
+  box.innerHTML = SH_THEMES.map(t =>
+    '<button class="tcard' + (t.id === cur ? ' on' : '') + '" data-theme-id="' + t.id + '" title="' + t.name + '">' +
+      '<span class="tsw" style="background:linear-gradient(135deg,' + t.c1 + '33,' + t.bg + ' 55%,' + t.c2 + '66)"><i style="background:' + t.c1 + '"></i></span>' +
+      '<span><span class="tname">' + t.name + '</span><span class="tdesc">' + t.desc + '</span></span>' +
+    '</button>').join('');
+  for (const b of box.querySelectorAll('.tcard')) b.onclick = () => chooseTheme(b.getAttribute('data-theme-id'));
+}
+function chooseTheme(id){
+  const t = SH_THEMES.find(x => x.id === id) || SH_THEMES[0];
+  try { if (t.id) localStorage.setItem(SH_THEME_KEY, t.id); else localStorage.removeItem(SH_THEME_KEY); } catch (e) { }
+  try { ipcRenderer.send('theme-apply', t.id || 'default'); } catch (e) { }
+  try { if (window.SH_Theme && SH_Theme.applyAll) SH_Theme.applyAll(); } catch (e) { }
+  renderThemeCards();
+  const n = $('themeNote'); if (n) n.textContent = '已切换到「' + t.name + '」：浮窗、菜单、词库、历史、画框和本设置窗都已换色（含图标点缀），下次打开也会记住。';
+}
+renderThemeCards();
+
+/* ── v1.9.17：外观细节 + 自定义壁纸 ── */
+const SH_UI_KEYS = { theme:'shuaihu.ui.theme', accent:'shuaihu.ui.customAccent', tone:'shuaihu.ui.tone', winA:'shuaihu.ui.winAlpha', font:'shuaihu.ui.font', weight:'shuaihu.ui.weight', btn:'shuaihu.ui.btnStyle', icon:'shuaihu.ui.iconStyle', wp:'shuaihu.ui.wallpaper', wpDim:'shuaihu.ui.wpDim', wpZoom:'shuaihu.ui.wpZoom', wpPosX:'shuaihu.ui.wpPosX', wpPosY:'shuaihu.ui.wpPosY', histDock:'shuaihu.ui.histDock' };
+const WALLPAPERS = [["bing-20261215.jpg", "白雪与山辉 · 必应"], ["bing-20261214.jpg", "黑森林灯火 · 必应"], ["bing-20261213.jpg", "观鸟日 · 必应"], ["bing-20261212.jpg", "健步 · 必应"], ["bing-20261211.jpg", "节日一品红 · 必应"], ["bing-20261210.jpg", "自然巨人 · 必应"], ["sakura.svg", "樱吹雪 · 樱粉"], ["moto.svg", "夜行机车 · 暗夜橙"], ["pet.svg", "喵与月 · 宠物"], ["cyber.svg", "赛博霓虹 · 科技"], ["ink.svg", "水墨远山 · 中国风"], ["aurora.svg", "极光星河 · 冷调"], ["beauty.svg", "月下剪影 · 优雅"]];
+function uiGet(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : v; }catch(e){ return d; } }
+function uiSet(k, v){ try{ if (v === '' || v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} }
+function uiApplyNow(){ try{ if (window.SH_Theme && SH_Theme.applyAll) SH_Theme.applyAll(); }catch(e){} try{ ipcRenderer.send('theme-apply', 'refresh'); }catch(e){} }
+function wpUrlOf(wp){
+  if (!wp || !wp.type) return '';
+  if (wp.type === 'builtin') { try { return new URL('wallpapers/' + wp.value, location.href).href; } catch(e){ return 'wallpapers/' + wp.value; } }
+  if (wp.type === 'file') { try { return require('url').pathToFileURL(wp.value).href; } catch(e){ return 'file:///' + String(wp.value).replace(/\\/g, '/'); } }
+  if (wp.type === 'url') return String(wp.value || '');
+  return '';
+}
+function renderWpGrid(){
+  const grid = $('wpGrid'); if (!grid) return;
+  let cur = null; try{ cur = JSON.parse(uiGet(SH_UI_KEYS.wp, '') || 'null'); }catch(e){ cur = null; }
+  let html = '';
+  for (const w of WALLPAPERS) {
+    let u = ''; try { u = new URL('wallpapers/' + w[0], location.href).href; } catch(e){ u = 'wallpapers/' + w[0]; }
+    const on = cur && cur.type === 'builtin' && cur.value === w[0];
+    html += '<div class="wp-card' + (on ? ' on' : '') + '" data-wpfile="' + w[0] + '" title="' + w[1] + '" style="background-image:url(\'' + u + '\')"><span>' + w[1] + '</span></div>';
+  }
+  if (cur && (cur.type === 'file' || cur.type === 'url')) {
+    const u = wpUrlOf(cur);
+    html = '<div class="wp-card on" title="当前壁纸（自定义）" style="background-image:url(\'' + String(u).replace(/'/g, '%27') + '\')"><span>当前：' + (cur.type === 'url' ? '图片链接' : '本地图片') + '</span></div>' + html;
+  }
+  grid.innerHTML = html;
+  for (const el of grid.querySelectorAll('.wp-card[data-wpfile]')) el.onclick = () => setWallpaper({ type: 'builtin', value: el.getAttribute('data-wpfile') }, '已应用壁纸：' + el.title);
+}
+function setWallpaper(obj, msg){
+  uiSet(SH_UI_KEYS.wp, obj ? JSON.stringify(obj) : '');
+  uiApplyNow(); renderWpGrid();
+  inline('wpMsg', msg || '', 'ok');
+}
+function initAppearanceUi(){
+  // 取值回填
+  const theme = uiGet(SH_UI_KEYS.theme, '');
+  const acc = uiGet(SH_UI_KEYS.accent, '#5eead4');
+  if ($('thCustom')) $('thCustom').value = /^#[0-9a-fA-F]{6}$/.test(acc) ? acc : '#5eead4';
+  if ($('thCustomMsg')) $('thCustomMsg').textContent = theme === 'custom' ? '当前：自定义色 ' + acc : '';
+  const tone = Math.round((Number(uiGet(SH_UI_KEYS.tone, '1')) || 1) * 100);
+  if ($('thTone')) $('thTone').value = String(tone); if ($('thToneVal')) $('thToneVal').textContent = tone + '%';
+  const wa = Math.round((Number(uiGet(SH_UI_KEYS.winA, '1')) || 1) * 100);
+  if ($('thWinAlpha')) $('thWinAlpha').value = String(wa); if ($('thWinAlphaVal')) $('thWinAlphaVal').textContent = wa + '%';
+  if ($('apFont')) $('apFont').value = uiGet(SH_UI_KEYS.font, '');
+  if ($('apWeight')) $('apWeight').value = uiGet(SH_UI_KEYS.weight, '');
+  if ($('apBtn')) $('apBtn').value = uiGet(SH_UI_KEYS.btn, '');
+  if ($('apIcon')) $('apIcon').value = uiGet(SH_UI_KEYS.icon, '');
+  const dock = uiGet(SH_UI_KEYS.histDock, '1') !== '0';
+  if ($('apHistDock')) $('apHistDock').checked = dock; if ($('apHistDockSw')) $('apHistDockSw').classList.toggle('on', dock);
+  const dim = Math.round((Number(uiGet(SH_UI_KEYS.wpDim, '0.32')) || 0.32) * 100);
+  if ($('wpDim')) $('wpDim').value = String(dim); if ($('wpDimVal')) $('wpDimVal').textContent = dim + '%';
+  /* v1.9.49：壁纸缩放 / 位置回填 */
+  const wZoom = Math.round(Math.max(1, Math.min(2.5, Number(uiGet(SH_UI_KEYS.wpZoom, '1')) || 1)) * 100);
+  const wPx = Math.round(Math.max(-100, Math.min(100, Number(uiGet(SH_UI_KEYS.wpPosX, '0')) || 0)));
+  const wPy = Math.round(Math.max(-100, Math.min(100, Number(uiGet(SH_UI_KEYS.wpPosY, '0')) || 0)));
+  if ($('wpZoom')) $('wpZoom').value = String(wZoom); if ($('wpZoomVal')) $('wpZoomVal').textContent = wZoom + '%';
+  if ($('wpPosX')) $('wpPosX').value = String(wPx); if ($('wpPosXVal')) $('wpPosXVal').textContent = wPx + '%';
+  if ($('wpPosY')) $('wpPosY').value = String(wPy); if ($('wpPosYVal')) $('wpPosYVal').textContent = wPy + '%';
+  if ($('wpZoom')) $('wpZoom').oninput = () => { const v = Math.max(100, Math.min(250, Number($('wpZoom').value) || 100)); uiSet(SH_UI_KEYS.wpZoom, String(v / 100)); if ($('wpZoomVal')) $('wpZoomVal').textContent = v + '%'; uiApplyNow(); };
+  if ($('wpPosY')) $('wpPosY').oninput = () => { const v = Math.max(-100, Math.min(100, Number($('wpPosY').value) || 0)); uiSet(SH_UI_KEYS.wpPosY, String(v)); if ($('wpPosYVal')) $('wpPosYVal').textContent = v + '%'; uiApplyNow(); };
+  if ($('wpPosX')) $('wpPosX').oninput = () => { const v = Math.max(-100, Math.min(100, Number($('wpPosX').value) || 0)); uiSet(SH_UI_KEYS.wpPosX, String(v)); if ($('wpPosXVal')) $('wpPosXVal').textContent = v + '%'; uiApplyNow(); };
+  if ($('wpPosReset')) $('wpPosReset').onclick = () => {
+    uiSet(SH_UI_KEYS.wpZoom, ''); uiSet(SH_UI_KEYS.wpPosX, ''); uiSet(SH_UI_KEYS.wpPosY, '');
+    if ($('wpZoom')) $('wpZoom').value = '100'; if ($('wpZoomVal')) $('wpZoomVal').textContent = '100%';
+    if ($('wpPosX')) $('wpPosX').value = '0'; if ($('wpPosXVal')) $('wpPosXVal').textContent = '0%';
+    if ($('wpPosY')) $('wpPosY').value = '0'; if ($('wpPosYVal')) $('wpPosYVal').textContent = '0%';
+    uiApplyNow();
+  };
+  renderWpGrid();
+  /* v1.9.32：说明文字（灰字）颜色 / 亮度回填 */
+  const dcol = uiGet('shuaihu.ui.dimColor', ''), dbr = uiGet('shuaihu.ui.dimBright', '');
+  if ($('thDimColor')) $('thDimColor').value = /^#[0-9a-fA-F]{6}$/.test(dcol) ? dcol : '#9aa8ba';
+  if ($('thDimBright')) { const dv = dbr === '' ? 0 : Math.max(0, Math.min(100, Number(dbr) || 0)); $('thDimBright').value = String(dv); if ($('thDimBrightVal')) $('thDimBrightVal').textContent = dv + '%'; }
+  if ($('thDimColor')) $('thDimColor').oninput = () => { uiSet('shuaihu.ui.dimColor', $('thDimColor').value); uiApplyNow(); };
+  if ($('thDimBright')) $('thDimBright').oninput = () => { const dv = Math.max(0, Math.min(100, Number($('thDimBright').value) || 0)); if ($('thDimBrightVal')) $('thDimBrightVal').textContent = dv + '%'; uiSet('shuaihu.ui.dimBright', String(dv)); uiApplyNow(); };
+  if ($('thDimReset')) $('thDimReset').onclick = () => { uiSet('shuaihu.ui.dimColor', ''); uiSet('shuaihu.ui.dimBright', ''); if ($('thDimColor')) $('thDimColor').value = '#9aa8ba'; if ($('thDimBright')) { $('thDimBright').value = '0'; if ($('thDimBrightVal')) $('thDimBrightVal').textContent = '0%'; } uiApplyNow(); };
+  // 自定义颜色
+  if ($('thCustom')) $('thCustom').oninput = () => {
+    uiSet(SH_UI_KEYS.accent, $('thCustom').value); uiSet(SH_UI_KEYS.theme, 'custom');
+    uiApplyNow(); renderThemeCards();
+    if ($('thCustomMsg')) $('thCustomMsg').textContent = '当前：自定义色 ' + $('thCustom').value;
+  };
+  // 滑块
+  if ($('thTone')) $('thTone').oninput = () => { const v = Number($('thTone').value) || 100; uiSet(SH_UI_KEYS.tone, String(v / 100)); $('thToneVal').textContent = v + '%'; uiApplyNow(); };
+  if ($('thWinAlpha')) $('thWinAlpha').oninput = () => { const v = Number($('thWinAlpha').value) || 100; uiSet(SH_UI_KEYS.winA, String(v / 100)); $('thWinAlphaVal').textContent = v + '%'; uiApplyNow(); };
+  if ($('wpDim')) $('wpDim').oninput = () => { const v = Number($('wpDim').value) || 0; uiSet(SH_UI_KEYS.wpDim, String(v / 100)); $('wpDimVal').textContent = v + '%'; uiApplyNow(); };
+  // 下拉
+  for (const [id, key] of [['apFont','font'],['apWeight','weight'],['apBtn','btn'],['apIcon','icon']]) {
+    const el = $(id); if (el) el.onchange = () => { uiSet(SH_UI_KEYS[key], el.value); uiApplyNow(); };
+  }
+  // 历史窗贴边自动收起
+  const sw = $('apHistDockSw');
+  if (sw) sw.onclick = () => {
+    const on = !$('apHistDock').checked; $('apHistDock').checked = on; sw.classList.toggle('on', on);
+    uiSet(SH_UI_KEYS.histDock, on ? '1' : '0');
+    try { ipcRenderer.send('set-hist-dock', on); } catch(e){}
+  };
+  // v1.9.19：跑完自动填回开关（与插件 autoPaste 同一状态）
+  (async () => {
+    try {
+      const r = await ipcRenderer.invoke('ps-request', { action: 'getAutoPaste', params: {} });
+      const d = r && r.ok && r.data;
+      if (d && typeof d.value === 'boolean') {
+        if ($('apAutoPaste')) $('apAutoPaste').checked = d.value;
+        if ($('apAutoPasteSw')) $('apAutoPasteSw').classList.toggle('on', d.value);
+        try { localStorage.setItem('shuaihu.autoPaste', d.value ? '1' : '0'); } catch (e) { }
+      }
+    } catch (e) { }
+  })();
+  if ($('apAutoPasteSw')) $('apAutoPasteSw').onclick = async () => {
+    const on = !$('apAutoPaste').checked; $('apAutoPaste').checked = on; $('apAutoPasteSw').classList.toggle('on', on);
+    try { localStorage.setItem('shuaihu.autoPaste', on ? '1' : '0'); } catch (e) { }
+    try {
+      const r = await ipcRenderer.invoke('ps-request', { action: 'setAutoPaste', params: { value: on } });
+      if (r && r.ok && r.data && r.data.ok !== false) inline('apAutoPasteMsg', on ? '已开启：跑完自动填回原图' : '已关闭：结果留在候选区，手动点结果图贴回', 'ok');
+      else inline('apAutoPasteMsg', '插件未连接或还是旧版，重启 PS 后生效', 'bad');
+    } catch (e) { inline('apAutoPasteMsg', '同步失败：' + ((e && e.message) || e), 'bad'); }
+  };
+  // v1.9.46：返回图自动恢复细节已停用（会把被移除物体的原纹理带回来），不再提供开关
+  // v1.9.24：文字加粗描边 / 图标颜色 / 播放键 / 悬浮球
+  {
+    const K2 = { strong:'shuaihu.ui.textStrong', icoc:'shuaihu.ui.iconColor', play:'shuaihu.ui.playStyle', playC:'shuaihu.ui.playColor', ball:'shuaihu.ui.ballStyle', ballA:'shuaihu.ui.ballAnim', ballI:'shuaihu.ui.ballImage', ctlBg:'shuaihu.ui.ctlBg', ctlA:'shuaihu.ui.ctlAlpha' };
+    const EMO = { cat:'🐱', dog:'🐶', rabbit:'🐰', fox:'🦊', panda:'🐼', flower:'🌸', chick:'🐥' };
+    const paintBallPrev = () => {
+      const dot = $('apBallPrev'); if (!dot) return;
+      const b = uiGet(K2.ball, 'sh') || 'sh'; const imgp = uiGet(K2.ballI, '');
+      dot.innerHTML = '';
+      if (b === 'img' && imgp) {
+        const im = document.createElement('img'); im.alt = '头像预览';
+        try { im.src = require('url').pathToFileURL(imgp).href; } catch (e) { im.src = 'file:///' + String(imgp).replace(/\\/g, '/'); }
+        im.onerror = () => { dot.innerHTML = '<span class="shlogo">图?</span>'; };
+        dot.appendChild(im);
+      } else if (EMO[b]) { const sp = document.createElement('span'); sp.textContent = EMO[b]; dot.appendChild(sp); }
+      else { const sp = document.createElement('span'); sp.className = 'shlogo'; sp.textContent = 'SH'; dot.appendChild(sp); }
+    };
+    // 浮窗按钮/胶囊底色 + 透明度
+    const cbRaw = uiGet(K2.ctlBg, ''), caRaw = uiGet(K2.ctlA, '');
+    if ($('apCtlBg')) { $('apCtlBg').value = /^#[0-9a-fA-F]{6}$/.test(cbRaw) ? cbRaw : '#080c12'; $('apCtlBg').oninput = () => { uiSet(K2.ctlBg, $('apCtlBg').value); uiApplyNow(); }; }
+    if ($('apCtlAlpha')) {
+      const ca = caRaw === '' ? 58 : Math.max(0, Math.min(100, Math.round(Number(caRaw) || 0)));
+      $('apCtlAlpha').value = ca; if ($('apCtlAlphaVal')) $('apCtlAlphaVal').textContent = ca + '%'; try { paintRange($('apCtlAlpha')); } catch (e) { }
+      $('apCtlAlpha').oninput = () => { const n = Math.max(0, Math.min(100, Math.round(Number($('apCtlAlpha').value) || 0))); if ($('apCtlAlphaVal')) $('apCtlAlphaVal').textContent = n + '%'; try { paintRange($('apCtlAlpha')); } catch (e) { } uiSet(K2.ctlA, String(n)); uiApplyNow(); };
+    }
+    if ($('apCtlReset')) $('apCtlReset').onclick = () => { uiSet(K2.ctlBg, ''); uiSet(K2.ctlA, ''); if ($('apCtlBg')) $('apCtlBg').value = '#080c12'; if ($('apCtlAlpha')) { $('apCtlAlpha').value = 58; if ($('apCtlAlphaVal')) $('apCtlAlphaVal').textContent = '58%'; try { paintRange($('apCtlAlpha')); } catch (e) { } } uiApplyNow(); };
+    const tsOn = (uiGet(K2.strong, '1') !== '0');
+    if ($('apTextStrong')) $('apTextStrong').checked = tsOn;
+    if ($('apTextStrongSw')) { $('apTextStrongSw').classList.toggle('on', tsOn); $('apTextStrongSw').onclick = () => { const on = !$('apTextStrong').checked; $('apTextStrong').checked = on; $('apTextStrongSw').classList.toggle('on', on); uiSet(K2.strong, on ? '1' : '0'); uiApplyNow(); }; }
+    const icc = uiGet(K2.icoc, '');
+    if ($('apIconColor')) { $('apIconColor').value = /^#[0-9a-fA-F]{6}$/.test(icc) ? icc : '#ffffff'; $('apIconColor').oninput = () => { uiSet(K2.icoc, $('apIconColor').value); uiApplyNow(); }; }
+    if ($('apIconColorReset')) $('apIconColorReset').onclick = () => { uiSet(K2.icoc, ''); uiApplyNow(); };
+    if ($('apPlay')) { $('apPlay').value = uiGet(K2.play, ''); $('apPlay').onchange = () => { uiSet(K2.play, $('apPlay').value); uiApplyNow(); }; }
+    if ($('apPlayColor')) { const pc = uiGet(K2.playC, '#22c55e'); $('apPlayColor').value = /^#[0-9a-fA-F]{6}$/.test(pc) ? pc : '#22c55e'; $('apPlayColor').oninput = () => { uiSet(K2.playC, $('apPlayColor').value); if (($('apPlay') || {}).value !== 'custom') { if ($('apPlay')) $('apPlay').value = 'custom'; uiSet(K2.play, 'custom'); } uiApplyNow(); }; }
+    const ballCur = uiGet(K2.ball, 'sh') || 'sh';
+    if ($('apBall')) { $('apBall').value = ballCur; $('apBall').onchange = () => { uiSet(K2.ball, $('apBall').value); if ($('apBall').value === 'img' && !uiGet(K2.ballI, '')) { inline('apBallMsg', '请点「上传头像」选一张图片', 'bad'); } else inline('apBallMsg', '', ''); paintBallPrev(); uiApplyNow(); }; }
+    if ($('apBallAnim')) { $('apBallAnim').value = uiGet(K2.ballA, ''); $('apBallAnim').onchange = () => { uiSet(K2.ballA, $('apBallAnim').value); uiApplyNow(); }; }
+    if ($('apBallUpload')) $('apBallUpload').onclick = async () => {
+      try { const pp = await ipcRenderer.invoke('pick-wallpaper'); if (!pp) return; uiSet(K2.ballI, pp); uiSet(K2.ball, 'img'); if ($('apBall')) $('apBall').value = 'img'; inline('apBallMsg', '已设头像：' + String(pp).split(/[\\/]/).pop(), 'ok'); paintBallPrev(); uiApplyNow(); }
+      catch (e) { inline('apBallMsg', '选择图片失败：' + ((e && e.message) || e), 'bad'); }
+    };
+    /* v1.9.28：在线头像库（DiceBear 免费接口，无需 Key）+ 裁切头像 */
+    const AV_SEEDS = () => { const a = []; for (let i = 0; i < 12; i++) a.push('sh' + Math.random().toString(36).slice(2, 8)); return a; };
+    const paintOnlineAvatars = () => {
+      const grid = $('apBallOnlineGrid'); if (!grid) return;
+      const style = ($('apBallOnlineStyle') && $('apBallOnlineStyle').value) || 'fun-emoji';
+      grid.innerHTML = AV_SEEDS().map(sd => {
+        const u = 'https://api.dicebear.com/9.x/' + style + '/png?seed=' + encodeURIComponent(sd) + '&size=128';
+        return '<button type="button" class="ballonline-item" data-av-url="' + u + '" data-av-seed="' + sd + '" title="点一下下载并设为头像"><img src="' + u + '" alt="" draggable="false"></button>';
+      }).join('');
+    };
+    if ($('apBallOnlineStyle')) $('apBallOnlineStyle').onchange = paintOnlineAvatars;
+    if ($('apBallOnlineRefresh')) $('apBallOnlineRefresh').onclick = paintOnlineAvatars;
+    if ($('apBallOnlineGrid')) $('apBallOnlineGrid').onclick = async (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('.ballonline-item') : null;
+      if (!b || b.classList.contains('loading')) return;
+      const url = b.getAttribute('data-av-url'), sd = b.getAttribute('data-av-seed') || ('av' + Date.now());
+      const style = ($('apBallOnlineStyle') && $('apBallOnlineStyle').value) || 'fun-emoji';
+      b.classList.add('loading'); inline('apBallMsg', '正在下载在线头像…');
+      try {
+        const r = await ipcRenderer.invoke('shuaihu-fetch-image', { url, kind: 'avatar', name: 'av_' + style + '_' + sd });
+        if (!r || !r.ok) throw new Error((r && r.error) || '下载失败');
+        uiSet(K2.ballI, r.path); uiSet(K2.ball, 'img'); if ($('apBall')) $('apBall').value = 'img';
+        inline('apBallMsg', '已下载并设为头像（点「裁切头像」可微调）', 'ok');
+        paintBallPrev(); uiApplyNow();
+      } catch (err) { inline('apBallMsg', '在线头像下载失败：' + ((err && err.message) || err), 'bad'); }
+      finally { b.classList.remove('loading'); }
+    };
+    paintOnlineAvatars();
+    /* ── 裁切头像（canvas 300×300 预览 + 拖动/缩放；保存 256×256 PNG）── */
+    const crop = { img: null, zoom: 1, dx: 0, dy: 0, drag: false, lx: 0, ly: 0 };
+    const cropMetrics = () => {
+      const cv = $('ballCropCanvas'); const S = cv ? cv.width : 300; const im = crop.img;
+      const iw = im ? (im.naturalWidth || im.width) : 1, ih = im ? (im.naturalHeight || im.height) : 1;
+      const cover = Math.max(S / iw, S / ih) * crop.zoom; const w = iw * cover, h = ih * cover;
+      return { S, w, h, x: (S - w) / 2 + crop.dx, y: (S - h) / 2 + crop.dy };
+    };
+    const cropClamp = () => { const m = cropMetrics(); const mx = Math.max(0, (m.w - m.S) / 2), my = Math.max(0, (m.h - m.S) / 2); crop.dx = Math.max(-mx, Math.min(mx, crop.dx)); crop.dy = Math.max(-my, Math.min(my, crop.dy)); };
+    const cropDraw = () => {
+      const cv = $('ballCropCanvas'); if (!cv) return; const ctx = cv.getContext('2d'); const S = cv.width;
+      ctx.clearRect(0, 0, S, S); ctx.fillStyle = '#0b0f14'; ctx.fillRect(0, 0, S, S);
+      if (!crop.img) return; const m = cropMetrics(); ctx.drawImage(crop.img, m.x, m.y, m.w, m.h);
+      ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    };
+    const openBallCrop = (srcPath) => {
+      if (!srcPath) { inline('apBallMsg', '先「上传头像」或从在线头像库选一个，再点「裁切头像」', 'bad'); return; }
+      let url = srcPath;
+      if (/^data:/i.test(srcPath)) { url = srcPath; }
+      else if (/^https?:/i.test(srcPath)) { inline('apBallMsg', '这是网络图片地址，请先「上传头像」或从在线头像库下载后再裁切', 'bad'); return; }
+      else {
+        /* 本地文件读成 data: 再进 canvas：file:// 图片直接画进 canvas 会让画布被标记为跨源，toDataURL 会抛 SecurityError */
+        try {
+          const fs = require('fs');
+          const ext = (String(srcPath).split('.').pop() || 'png').toLowerCase();
+          const mime = (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : ext === 'gif' ? 'image/gif' : ext === 'webp' ? 'image/webp' : ext === 'svg' ? 'image/svg+xml' : 'image/png';
+          url = 'data:' + mime + ';base64,' + fs.readFileSync(srcPath).toString('base64');
+        } catch (e) { inline('apBallMsg', '裁切失败：读取图片失败（' + ((e && e.message) || e) + '）', 'bad'); return; }
+      }
+      const im = new Image();
+      im.onload = () => { crop.img = im; crop.zoom = 1; crop.dx = 0; crop.dy = 0; crop.drag = false; if ($('ballCropZoom')) $('ballCropZoom').value = '100'; if ($('ballCropMask')) $('ballCropMask').style.display = 'flex'; inline('ballCropMsg', /\.gif(\?|$)/i.test(srcPath) ? '提示：GIF 裁切后会保存为静态 PNG' : ''); cropDraw(); };
+      im.onerror = () => inline('apBallMsg', '裁切失败：图片加载不了（文件可能已被移动）', 'bad');
+      im.src = url;
+    };
+    if ($('apBallCrop')) $('apBallCrop').onclick = () => { const b = uiGet(K2.ball, 'sh') || 'sh'; openBallCrop(b === 'img' ? uiGet(K2.ballI, '') : ''); };
+    const initCrop = () => {
+      const cv = $('ballCropCanvas'); if (!cv) return;
+      const zoom = $('ballCropZoom');
+      if (zoom) zoom.oninput = () => { crop.zoom = Math.max(1, Math.min(4, (Number(zoom.value) || 100) / 100)); cropClamp(); cropDraw(); };
+      cv.addEventListener('pointerdown', (e) => { if (!crop.img) return; crop.drag = true; crop.lx = e.clientX; crop.ly = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch (err) { } inline('ballCropMsg', /\.gif(\?|$)/i.test(uiGet(K2.ballI, '')) ? '提示：GIF 裁切后会保存为静态 PNG' : ''); });
+      cv.addEventListener('pointermove', (e) => { if (!crop.drag) return; const rect = cv.getBoundingClientRect(); const k = cv.width / Math.max(1, rect.width); crop.dx += (e.clientX - crop.lx) * k; crop.dy += (e.clientY - crop.ly) * k; crop.lx = e.clientX; crop.ly = e.clientY; cropClamp(); cropDraw(); });
+      const endDrag = () => { crop.drag = false; };
+      cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+      if ($('ballCropCancel')) $('ballCropCancel').onclick = () => { if ($('ballCropMask')) $('ballCropMask').style.display = 'none'; };
+      if ($('ballCropMask')) $('ballCropMask').addEventListener('click', (e) => { if (e.target === $('ballCropMask')) $('ballCropMask').style.display = 'none'; });
+      if ($('ballCropOk')) $('ballCropOk').onclick = async () => {
+        try {
+          if (!crop.img) return;
+          const out = document.createElement('canvas'); out.width = 256; out.height = 256; const c2 = out.getContext('2d');
+          c2.drawImage($('ballCropCanvas'), 0, 0, 256, 256);
+          inline('ballCropMsg', '正在保存…');
+          const r = await ipcRenderer.invoke('shuaihu-save-avatar', { dataUrl: out.toDataURL('image/png') });
+          if (!r || !r.ok) throw new Error((r && r.error) || '保存失败');
+          uiSet(K2.ballI, r.path); uiSet(K2.ball, 'img'); if ($('apBall')) $('apBall').value = 'img';
+          if ($('ballCropMask')) $('ballCropMask').style.display = 'none';
+          inline('apBallMsg', '已保存裁切头像（256×256，圆形显示）', 'ok');
+          paintBallPrev(); uiApplyNow();
+        } catch (err) { inline('ballCropMsg', '保存失败：' + ((err && err.message) || err), 'bad'); }
+      };
+    };
+    /* 裁切弹窗的 DOM 在脚本后面（
+</body> 前），等 DOM 解析完再绑定画布事件 */
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initCrop); else initCrop();
+    paintBallPrev();
+  }
+  // 壁纸：上传 / 链接 / 清除
+  if ($('wpUpload')) $('wpUpload').onclick = async () => {
+    try { const p = await ipcRenderer.invoke('pick-wallpaper'); if (!p) return; setWallpaper({ type: 'file', value: p }, '已应用本地壁纸：' + String(p).split(/[\\/]/).pop()); }
+    catch (e) { inline('wpMsg', '选择图片失败：' + ((e && e.message) || e), 'bad'); }
+  };
+  if ($('wpUrlApply')) $('wpUrlApply').onclick = () => {
+    const u = ($('wpUrl').value || '').trim();
+    if (!/^https?:\/\//i.test(u)) { inline('wpMsg', '请填 http(s) 开头的图片链接', 'bad'); return; }
+    setWallpaper({ type: 'url', value: u }, '已应用图片链接壁纸');
+  };
+  if ($('wpClear')) $('wpClear').onclick = () => setWallpaper(null, '已清除壁纸，恢复纯色背景');
+  /* v1.9.49：在线壁纸升级 —— 可自定义壁纸源网址（默认必应）、刷新换一批、下载目录管理（列表 / 应用 / 删除） */
+  const WP_SRC_KEY = 'shuaihu.wp.onlineSrc';
+  const WP_BING_DEFAULT = 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN';
+  let wpOnlineItems = [];
+  let wpBingPage = 0;
+  function wpEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+  function wpSrcNow(){ const v = String(uiGet(WP_SRC_KEY, '') || '').trim(); return /^https?:\/\//i.test(v) ? v : WP_BING_DEFAULT; }
+  function wpIsBingSrc(u){ return /HPImageArchive\.aspx/i.test(String(u || '')); }
+  function wpIsBingImages(u){ return /bing\.com\/images\/search/i.test(String(u || '')); }
+  /* v1.9.49：必应图库（HTML 页面里 murl/turl 字段）解析 —— 美女 / 机车等关键词图库 */
+  function wpExtractBingImages(html, base){
+    const out = [], seen = {};
+    let s = String(html || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\\\//g, '/');
+    const re = /"murl":"([^"]+)","turl":"([^"]+)"(?:[^}]*?"t":"([^"]*)")?/g;
+    let m;
+    while ((m = re.exec(s)) && out.length < 48) {
+      let full = String(m[1] || '').trim(), thumb = String(m[2] || '').trim();
+      if (!/^https?:\/\//i.test(full)) continue;
+      full = wpAbsUrl(full, base); if (seen[full]) continue; seen[full] = 1;
+      let title = String(m[3] || '').replace(/<[^>]+>/g, '').trim() || ('壁纸 ' + (out.length + 1));
+      out.push({ title: title.slice(0, 36), copyright: '', thumb: thumb ? wpAbsUrl(thumb, base) : full, full: full });
+    }
+    return out;
+  }
+  function wpBingImagesUrl(base, page){
+    try {
+      const u = new URL(base);
+      u.searchParams.set('first', String(1 + Math.max(0, page || 0) * 35));
+      u.searchParams.set('count', '35');
+      return u.href;
+    } catch (e) { return base; }
+  }
+  function wpAbsUrl(u, base){ try { return new URL(String(u), base).href; } catch (e) { return String(u || ''); } }
+  function wpLooksImg(u){ return /^https?:\/\//i.test(u) && (/\.(jpe?g|png|webp|bmp|gif)(\?|#|$)/i.test(u) || /bing\.(com|net)\/(th|th\?)|image|img|photo|wallpaper|pic|cdn/i.test(u)); }
+  function wpExtractItems(data, srcUrl){
+    const out = [], seen = {};
+    const push = (full, thumb, title, extra) => {
+      if (!full) return; full = wpAbsUrl(full, srcUrl);
+      if (!/^https?:\/\//i.test(full) || seen[full]) return; seen[full] = 1;
+      const tt = String(title || '').replace(/\s+/g, ' ').trim() || ('壁纸 ' + (out.length + 1));
+      out.push({ title: tt.slice(0, 36), copyright: String(extra || '').slice(0, 120), thumb: wpAbsUrl(thumb || full, srcUrl), full: full });
+    };
+    if (data && Array.isArray(data.images) && data.images.some(x => x && x.urlbase)) {
+      const host = /^(https?:)?\/\//i.test(String(data.images[0].urlbase)) ? '' : 'https://www.bing.com';
+      for (const it of data.images) { if (!it || !it.urlbase) continue; const ub = host + it.urlbase; push(ub + '_1920x1080.jpg', ub + '_400x240.jpg', it.title || '每日一图', it.copyright || ''); }
+      if (out.length) return out;
+    }
+    const visit = (node, depth, hintTitle) => {
+      if (!node || depth > 7 || out.length >= 48) return;
+      if (typeof node === 'string') { const s = node.trim(); if (s.length > 10 && wpLooksImg(s)) push(s, s, hintTitle || ''); return; }
+      if (Array.isArray(node)) { for (const v of node.slice(0, 100)) visit(v, depth + 1, hintTitle); return; }
+      if (typeof node !== 'object') return;
+      const title = node.title || node.name || node.desc || node.description || node.copyright || node.alt || hintTitle || '';
+      const thumb = node.thumb || node.thumbnail || node.small || node.preview || node.thumbUrl || node.cover || node.coverUrl || node.pic || node.imageUrlSmall || node.thumb_url;
+      const full = node.full || node.original || node.originalUrl || node.large || node.download || node.downloadUrl || node.hd || node.url || node.image || node.img || node.imageUrl || node.imgurl || node.src || node.pic || node.cover || node.coverUrl || node.path || node.url_hd || node.high;
+      if (typeof full === 'string' && wpLooksImg(full)) push(full, (typeof thumb === 'string' && thumb) ? thumb : full, title, node.copyright || node.author || node.desc || '');
+      for (const k of Object.keys(node)) {
+        if (out.length >= 48) break;
+        if (k === 'url' || k === 'full' || k === 'thumb' || k === 'thumbnail') continue;
+        const v = node[k];
+        if (v && typeof v === 'object') visit(v, depth + 1, title);
+        else if (typeof v === 'string' && v !== full && wpLooksImg(v)) push(v, (typeof thumb === 'string' && thumb) ? thumb : v, title, node.copyright || node.author || '');
+      }
+    };
+    visit(data, 0, '');
+    return out.slice(0, 48);
+  }
+  async function wpApplyOnline(i, el){
+    const w = wpOnlineItems[i]; if (!w) return;
+    inline('wpOnlineMsg', '正在下载高清壁纸：' + w.title + '…');
+    try {
+      const r = await ipcRenderer.invoke('shuaihu-fetch-image', { url: w.full, kind: 'wallpaper', name: 'wp_' + (w.title || 'img') });
+      if (!r || !r.ok) throw new Error((r && r.error) || '下载失败');
+      setWallpaper({ type: 'file', value: r.path }, '已下载并应用在线壁纸：' + w.title + '（已存到本地 wallpapers\\_online）');
+      const grid = $('wpOnlineGrid'); if (grid) for (const c of grid.querySelectorAll('.wp-card')) c.classList.toggle('on', c === el);
+      inline('wpOnlineMsg', '已下载并应用：' + w.title, 'ok');
+      wpRenderDownloaded();
+    } catch (e) { inline('wpOnlineMsg', '下载失败：' + ((e && e.message) || e), 'bad'); }
+  }
+  async function wpFetchOnline(page){
+    inline('wpOnlineMsg', page ? ('正在刷新换一批（第 ' + (page + 1) + ' 批）…') : '正在拉取在线壁纸列表…');
+    try {
+      const src = wpSrcNow(); let got = [];
+      if (wpIsBingSrc(src)) {
+        const base = Math.max(0, page || 0) * 16;
+        for (const idx of [base, base + 8]) {
+          const u = src.replace(/([?&])idx=\d+/, '$1idx=' + idx);
+          const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'GET', url: u });
+          if (r && r.ok && r.data) got = got.concat(wpExtractItems(r.data, u));
+        }
+      } else {
+        const u = wpIsBingImages(src) ? wpBingImagesUrl(src, page) : (src + (src.indexOf('?') >= 0 ? '&' : '?') + '_ts=' + Date.now());
+        const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'GET', url: u });
+        if (!r || !r.ok) throw new Error((r && r.error) || '接口无返回');
+        const data = r.data;
+        if (typeof data === 'string') {
+          if (data.indexOf('murl') >= 0) got = wpExtractBingImages(data, u);
+          if (!got.length) {
+            const urls = data.match(/https?:\/\/[^\s"'<>)\]]+/g) || [];
+            got = urls.filter(wpLooksImg).map((x, i) => ({ title: '壁纸 ' + (i + 1), copyright: '', thumb: x, full: x }));
+          }
+        } else got = wpExtractItems(data, u);
+      }
+      const seen = {}; wpOnlineItems = got.filter(x => { if (!x.full || seen[x.full]) return false; seen[x.full] = 1; return true; });
+      const grid = $('wpOnlineGrid'); if (!grid) return;
+      if (!wpOnlineItems.length) { grid.style.display = 'none'; grid.innerHTML = ''; inline('wpOnlineMsg', '没拉到在线壁纸（点「刷新换一批」重试，或检查源网址/网络）', 'bad'); return; }
+      grid.style.display = 'grid';
+      grid.innerHTML = wpOnlineItems.map((w, i) => '<div class="wp-card" data-wponline="' + i + '" title="' + wpEsc(w.title + (w.copyright ? ' · ' + w.copyright : '')) + '" style="background-image:url(\'' + wpEsc(w.thumb) + '\')"><span>' + wpEsc(w.title) + '</span></div>').join('');
+      for (const el of grid.querySelectorAll('.wp-card[data-wponline]')) el.onclick = () => wpApplyOnline(Number(el.getAttribute('data-wponline')), el);
+      inline('wpOnlineMsg', '已加载 ' + wpOnlineItems.length + ' 张' + ((wpIsBingSrc(src) || wpIsBingImages(src)) ? ('（第 ' + ((page || 0) + 1) + ' 批）') : '') + '，点缩略图下载并应用', 'ok');
+    } catch (e) { inline('wpOnlineMsg', '拉取失败：' + ((e && e.message) || e), 'bad'); }
+  }
+  async function wpRenderDownloaded(){
+    try {
+      const r = await ipcRenderer.invoke('list-online-wallpapers');
+      const files = (r && r.ok && Array.isArray(r.files)) ? r.files : [];
+      const grid = $('wpDlGrid'); if (!grid) return;
+      let cur = null; try { cur = JSON.parse(uiGet(SH_UI_KEYS.wp, '') || 'null'); } catch (e) { cur = null; }
+      const curPath = (cur && cur.type === 'file') ? String(cur.value || '').toLowerCase() : '';
+      if (!files.length) { grid.style.display = 'none'; grid.innerHTML = ''; if ($('wpDlMsg')) $('wpDlMsg').textContent = '还没有在线下载的壁纸'; return; }
+      grid.style.display = 'grid';
+      grid.innerHTML = files.map((f, i) => '<div class="wp-card' + (curPath && curPath === String(f.path || '').toLowerCase() ? ' on' : '') + '" data-wpdl="' + i + '" title="' + wpEsc(f.name + ' · ' + Math.max(1, Math.round(f.size / 1024)) + ' KB') + '" style="background-image:url(\'' + wpEsc(f.url) + '\')"><span>' + wpEsc(f.name) + '</span><button class="wp-del" data-wpdel="' + i + '" title="删除这张壁纸">×</button></div>').join('');
+      for (const el of grid.querySelectorAll('.wp-card[data-wpdl]')) el.onclick = (ev) => {
+        if (ev.target && ev.target.closest && ev.target.closest('.wp-del')) return;
+        const f = files[Number(el.getAttribute('data-wpdl'))]; if (!f) return;
+        setWallpaper({ type: 'file', value: f.path }, '已应用本地壁纸：' + f.name);
+        wpRenderDownloaded();
+      };
+      for (const b of grid.querySelectorAll('[data-wpdel]')) b.onclick = async (ev) => {
+        ev.stopPropagation();
+        const f = files[Number(b.getAttribute('data-wpdel'))]; if (!f) return;
+        try {
+          const rr = await ipcRenderer.invoke('delete-wallpaper-file', { path: f.path });
+          if (!rr || !rr.ok) throw new Error((rr && rr.error) || '删除失败');
+          let cur2 = null; try { cur2 = JSON.parse(uiGet(SH_UI_KEYS.wp, '') || 'null'); } catch (e) { }
+          if (cur2 && cur2.type === 'file' && String(cur2.value || '').toLowerCase() === String(f.path || '').toLowerCase()) setWallpaper(null, '已删除正在使用的壁纸，恢复纯色背景');
+          inline('wpDlMsg', '已删除：' + f.name, 'ok');
+          wpRenderDownloaded();
+        } catch (e) { inline('wpDlMsg', '删除失败：' + ((e && e.message) || e), 'bad'); }
+      };
+      if ($('wpDlMsg')) $('wpDlMsg').textContent = '共 ' + files.length + ' 张已下载';
+    } catch (e) { }
+  }
+  if ($('wpOnlineLoad')) $('wpOnlineLoad').onclick = () => { wpBingPage = 0; wpFetchOnline(0); };
+  if ($('wpOnlineRefresh')) $('wpOnlineRefresh').onclick = () => {
+    const src = wpSrcNow();
+    if (wpIsBingSrc(src) || wpIsBingImages(src)) { wpBingPage = (wpBingPage + 1) % 6; wpFetchOnline(wpBingPage); }
+    else wpFetchOnline(0);
+  };
+  function wpUsePreset(url, label){
+    uiSet(WP_SRC_KEY, url); wpBingPage = 0;
+    if ($('wpOnlineSrc')) $('wpOnlineSrc').value = url;
+    inline('wpOnlineMsg', '已切到「' + label + '」，正在加载…', 'ok');
+    wpFetchOnline(0);
+  }
+  if ($('wpSrcPresetDaily')) $('wpSrcPresetDaily').onclick = () => wpUsePreset(WP_BING_DEFAULT, '必应每日一图');
+  if ($('wpSrcPresetBeauty')) $('wpSrcPresetBeauty').onclick = () => wpUsePreset('https://www.bing.com/images/search?q=' + encodeURIComponent('美女壁纸') + '&form=HDRSC3', '美女壁纸（必应图库）');
+  if ($('wpSrcPresetMoto')) $('wpSrcPresetMoto').onclick = () => wpUsePreset('https://www.bing.com/images/search?q=' + encodeURIComponent('机车壁纸') + '&form=HDRSC3', '机车壁纸（必应图库）');
+  if ($('wpOnlineSrc')) {
+    $('wpOnlineSrc').value = /^https?:\/\//i.test(String(uiGet(WP_SRC_KEY, '') || '')) ? uiGet(WP_SRC_KEY, '') : '';
+    $('wpOnlineSrc').placeholder = WP_BING_DEFAULT;
+  }
+  if ($('wpOnlineSrcSave')) $('wpOnlineSrcSave').onclick = () => {
+    const u = String(($('wpOnlineSrc').value || '')).trim();
+    if (!/^https?:\/\//i.test(u)) { inline('wpOnlineMsg', '请填 http(s) 开头的接口网址', 'bad'); return; }
+    uiSet(WP_SRC_KEY, u); wpBingPage = 0;
+    inline('wpOnlineMsg', '已保存壁纸源网址，正在加载…', 'ok');
+    wpFetchOnline(0);
+  };
+  if ($('wpOnlineSrcReset')) $('wpOnlineSrcReset').onclick = () => {
+    uiSet(WP_SRC_KEY, ''); if ($('wpOnlineSrc')) $('wpOnlineSrc').value = ''; wpBingPage = 0;
+    inline('wpOnlineMsg', '已恢复默认必应每日一图，正在加载…', 'ok');
+    wpFetchOnline(0);
+  };
+  const wpOpenDir = async () => { try { const r = await ipcRenderer.invoke('open-wallpaper-dir'); inline('wpOnlineMsg', r && r.ok ? ('已打开下载目录：' + r.path) : ('打开目录失败：' + ((r && r.error) || '')), r && r.ok ? 'ok' : 'bad'); } catch (e) { } };
+  if ($('wpOpenDir')) $('wpOpenDir').onclick = wpOpenDir;
+  if ($('wpOpenDir2')) $('wpOpenDir2').onclick = wpOpenDir;
+  if ($('openSplashDir')) $('openSplashDir').onclick = async () => {
+    try {
+      const r = await ipcRenderer.invoke('open-splash-dir');
+      inline('splashDirMsg', r && r.ok ? ('已打开：' + r.path) : ('打开失败：' + ((r && r.error) || '')), r && r.ok ? 'ok' : 'bad');
+    } catch (e) { inline('splashDirMsg', '打开失败：' + ((e && e.message) || e), 'bad'); }
+  };
+  if ($('wpDlRefresh')) $('wpDlRefresh').onclick = () => { wpRenderDownloaded(); inline('wpDlMsg', '已刷新下载列表', 'ok'); };
+  wpRenderDownloaded();
+  if ($('openBailian')) $('openBailian').onclick = () => {
+    try { require('electron').shell.openExternal('https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota'); inline('bailianMsg', '已用浏览器打开', 'ok'); }
+    catch (e) { inline('bailianMsg', '打开失败，请手动复制链接到浏览器', 'bad'); }
+  };
+  try { ipcRenderer.send('set-hist-dock', dock); } catch(e){}
+}
+initAppearanceUi();
+
+/* v1.9.64：选区浮条「是否显示」总开关 —— 主进程持久化，关闭后画选区不再弹出长条 */
+(function initSelBarSwitch(){
+  const sw = $('selBarSw'), cb = $('selBarHidden');
+  let on = true;
+  try { on = ipcRenderer.sendSync('get-selbar-enabled') !== false; } catch (e) { }
+  const paint = () => { if (cb) cb.checked = !on; if (sw) sw.classList.toggle('on', on); };
+  paint();
+  if (sw) sw.onclick = () => {
+    on = !on; paint();
+    try { ipcRenderer.send('set-selbar-enabled', on); } catch (e) { }
+    inline('selBarMsg', on ? '已开启：画选区时自动显示浮条' : '已关闭：不再显示选区浮条', 'ok');
+  };
+})();
+
+/* v1.9.125：选区常显开关（原浮窗顶栏按钮挪到设置窗；主进程持久化，默认开） */
+(function initNoFocusSwitch(){
+  const sw = $('noFocusSw'), cb = $('noFocusHidden');
+  let on = true;
+  const paint = () => { if (cb) cb.checked = !on; if (sw) sw.classList.toggle('on', on); };
+  try { ipcRenderer.invoke('nofocus-get').then(r => { on = !(r && r.on === false); paint(); }).catch(() => { }); } catch (e) { }
+  paint();
+  if (sw) sw.onclick = () => {
+    on = !on; paint();
+    try { ipcRenderer.send('nofocus-set', on); } catch (e) { }
+    inline('noFocusMsg', on ? '已开启：点浮窗不抢 PS 焦点，虚线选区不消失' : '已关闭：点浮窗会抢 PS 焦点（旧行为）', 'ok');
+  };
+  try { ipcRenderer.on('nofocus-state', (_e, d) => { on = !!(d && d.on); paint(); }); } catch (e) { }
+})();
+
+/* v1.9.125：「自定义」/「初始设置」按钮 —— 一键恢复本插件面板的默认设置；平时改设置会自动记成「自定义」，
+   点「初始设置」前也会先把当前设置存进「自定义」，随时点「自定义」找回自己的个性化设置。 */
+(function initUiProfiles(){
+  const CUSTOM_KEY = 'shuaihu.ui.customProfile';
+  const FOLD_KEY = 'shuaihu.ui.foldedCards';
+  const PAGE_KEY = 'shuaihu.settings.reloadPage';
+  const TOAST_KEY = 'shuaihu.settings.toast';
+  const PSEUDO = ['shuaihu.ui._selbar', 'shuaihu.ui._float', 'shuaihu.ui._nofocus'];
+  function uiKeys(){
+    const out = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('shuaihu.ui.') === 0 && k !== CUSTOM_KEY && k !== FOLD_KEY && PSEUDO.indexOf(k) < 0) out.push(k); } } catch (e) { }
+    return out;
+  }
+  function snapshot(){
+    const o = {};
+    for (const k of uiKeys()) o[k] = localStorage.getItem(k);
+    try { o['shuaihu.ui._selbar'] = (ipcRenderer.sendSync('get-selbar-enabled') !== false) ? '1' : '0'; } catch (e) { }
+    try { o['shuaihu.ui._float'] = (ipcRenderer.sendSync('get-float-visible') !== false) ? '1' : '0'; } catch (e) { }
+    try { o['shuaihu.ui._nofocus'] = ipcRenderer.sendSync('nofocus-get-sync') ? '1' : '0'; } catch (e) { }
+    return o;
+  }
+  function saveCustom(){ try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(snapshot())); } catch (e) { } }
+  function readCustom(){ try { const o = JSON.parse(localStorage.getItem(CUSTOM_KEY) || 'null'); return (o && typeof o === 'object') ? o : null; } catch (e) { return null; } }
+  function applySwitches(map){
+    try { ipcRenderer.send('set-selbar-enabled', map['shuaihu.ui._selbar'] !== '0'); } catch (e) { }
+    try { ipcRenderer.send('set-float-visible', map['shuaihu.ui._float'] !== '0'); } catch (e) { }
+    try { ipcRenderer.send('nofocus-set', map['shuaihu.ui._nofocus'] !== '0'); } catch (e) { }
+  }
+  function reloadKeepPage(){
+    try { const on = document.querySelector('.nav button.on'); if (on && on.dataset.page) sessionStorage.setItem(PAGE_KEY, on.dataset.page); } catch (e) { }
+    try { const th = localStorage.getItem('shuaihu.ui.theme') || 'default'; ipcRenderer.send('theme-apply', th); } catch (e) { }
+    try { const lang = localStorage.getItem('shuaihu.ui.lang') || 'zh-CN'; ipcRenderer.invoke('ps-request', { action: 'setLang', params: { lang: lang } }); } catch (e) { }
+    location.reload();
+  }
+  try { const pg = sessionStorage.getItem(PAGE_KEY); if (pg) { sessionStorage.removeItem(PAGE_KEY); if (typeof showPage === 'function') showPage(pg); } } catch (e) { }
+  /* 平时改设置（change / input）→ 防抖后自动把当前设置记成「自定义」 */
+  let snapT = null;
+  function autoSnap(){ clearTimeout(snapT); snapT = setTimeout(() => { try { if (window.__uiProfileApplying) return; saveCustom(); } catch (e) { } }, 500); }
+  document.addEventListener('change', autoSnap, true);
+  document.addEventListener('input', autoSnap, true);
+  const bC = $('uiCustomBtn'), bD = $('uiDefaultBtn');
+  if (bC) bC.onclick = () => {
+    const map = readCustom();
+    const real = map ? Object.keys(map).filter(k => PSEUDO.indexOf(k) < 0) : [];
+    if (!map || !real.length) { saveCustom(); inline('msg', '已把当前的面板设置保存为「自定义」设置（之后改设置会自动更新；点「初始设置」恢复默认后，点这里即可找回）', 'ok'); return; }
+    window.__uiProfileApplying = true;
+    for (const k of uiKeys()) { try { localStorage.removeItem(k); } catch (e) { } }
+    for (const k of real) { try { localStorage.setItem(k, map[k]); } catch (e) { } }
+    applySwitches(map);
+    try { sessionStorage.setItem(TOAST_KEY, '已应用「自定义」设置（你的个性化面板设置）'); } catch (e) { }
+    reloadKeepPage();
+  };
+  if (bD) bD.onclick = () => {
+    saveCustom();   /* 先把当前（个性化）设置存进「自定义」，恢复默认后还能一键找回 */
+    window.__uiProfileApplying = true;
+    for (const k of uiKeys()) { try { localStorage.removeItem(k); } catch (e) { } }
+    applySwitches({});
+    try { sessionStorage.setItem(TOAST_KEY, '已恢复本插件面板的默认设置（点「自定义」可找回你之前的个性化设置）'); } catch (e) { }
+    reloadKeepPage();
+  };
+  try { const t = sessionStorage.getItem(TOAST_KEY); if (t) { sessionStorage.removeItem(TOAST_KEY); setTimeout(() => inline('msg', t, 'ok'), 60); } } catch (e) { }
+})();
+
+/* v1.9.78：桌面浮窗「是否显示」开关 —— 主进程持久化；关闭后隐藏浮窗，启动/插件唤起时不再自动弹出，只留选区浮条 */
+(function initFloatSwitch(){
+  const sw = $('floatSw'), cb = $('floatVisHidden');
+  let on = true;
+  try { on = ipcRenderer.sendSync('get-float-visible') !== false; } catch (e) { }
+  const paint = () => { if (cb) cb.checked = !on; if (sw) sw.classList.toggle('on', on); };
+  paint();
+  if (sw) sw.onclick = () => {
+    on = !on; paint();
+    try { ipcRenderer.send('set-float-visible', on); } catch (e) { }
+    inline('floatVisMsg', on ? '已开启：显示桌面浮窗' : '已关闭：隐藏桌面浮窗（只保留选区浮条）', 'ok');
+  };
+  try { ipcRenderer.on('float-visible-state', (_e, d) => { on = !(d && d.visible === false); paint(); }); } catch (e) { }
+})();
+
+/* v1.9.80：品牌 LOGO 更换 + 一键恢复默认（localStorage shuaihu.ui.brandLogo 存 128×128 dataURL，并同步 PS 插件面板） */
+(function initBrandLogo(){
+  const KEY = 'shuaihu.ui.brandLogo';
+  const DEF = 'brand-icon.png';
+  const prev = $('brandLogoPrev'), file = $('brandLogoFile'), msg = $('brandLogoMsg');
+  function syncPlugin(v){
+    try { ipcRenderer.invoke('ps-request', { action: 'setBrandLogo', params: { dataUrl: v || '' } }); } catch (e) { }
+  }
+  function paintLogo(v){
+    const src = (v && /^data:image\//i.test(v)) ? v : DEF;
+    if (prev) prev.src = src;
+    const im = $('brandLogoImg'); if (im) im.src = src;
+  }
+  const cur = (() => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } })();
+  paintLogo(cur);
+  if ($('brandLogoPick') && file) $('brandLogoPick').onclick = () => { try { file.value = ''; file.click(); } catch (e) { } };
+  if (file) file.onchange = () => {
+    const f = file.files && file.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128;
+          const ctx = canvas.getContext('2d');
+          const s = Math.min(img.naturalWidth / 128, img.naturalHeight / 128) || 1;
+          const sw = 128 * s, sh = 128 * s;
+          ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, 128, 128);
+          const dataUrl = canvas.toDataURL('image/png');
+          try { localStorage.setItem(KEY, dataUrl); } catch (e) { inline('brandLogoMsg', '保存 LOGO 失败：本地存储空间不足', 'bad'); return; }
+          paintLogo(dataUrl); syncPlugin(dataUrl); try { uiApplyNow(); } catch (e) { }
+          inline('brandLogoMsg', '已更换 LOGO：' + (f.name || '') + '（已同步 PS 插件）', 'ok');
+        } catch (e) { inline('brandLogoMsg', '处理 LOGO 失败：' + ((e && e.message) || e), 'bad'); }
+      };
+      img.onerror = () => inline('brandLogoMsg', '这张图片读不出来，请换一张 PNG/JPG', 'bad');
+      img.src = rd.result;
+    };
+    rd.onerror = () => inline('brandLogoMsg', '读取文件失败', 'bad');
+    rd.readAsDataURL(f);
+  };
+  if ($('brandLogoReset')) $('brandLogoReset').onclick = () => {
+    try { localStorage.removeItem(KEY); } catch (e) { }
+    paintLogo(''); syncPlugin(''); try { uiApplyNow(); } catch (e) { }
+    inline('brandLogoMsg', '已恢复默认 LOGO', 'ok');
+  };
+})();
+
+/* ── v1.9.21：设置页大卡片折叠箭头 ── */
+const SH_FOLD_KEY = 'shuaihu.ui.foldedCards';
+function shFoldLoad(){ try { return JSON.parse(localStorage.getItem(SH_FOLD_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function shFoldSave(o){ try { localStorage.setItem(SH_FOLD_KEY, JSON.stringify(o)); } catch (e) { } }
+function shDecorateFolds(){
+  const state = shFoldLoad();
+  let idx = 0;
+  for (const card of document.querySelectorAll('.scroll .card')) {
+    idx++;
+    if (card.dataset.foldReady) continue;
+    card.dataset.foldReady = '1';
+    const key = 'c' + idx;
+    card.dataset.foldKey = key;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'foldbtn'; btn.title = '收起 / 展开这张卡片';
+    btn.setAttribute('aria-label', '收起或展开');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    let hd = card.querySelector(':scope > .card-hd');
+    if (!hd) {
+      let title = '';
+      try {
+        const prev = card.previousElementSibling;
+        if (prev && prev.classList && prev.classList.contains('grp-hd')) title = (prev.querySelector('span') || prev).textContent || '';
+        if (!title) { const b = card.querySelector('.stx b'); if (b) title = b.textContent || ''; }
+      } catch (e) { }
+      title = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (title) {
+        hd = document.createElement('div'); hd.className = 'card-hd'; hd.textContent = title;
+        card.insertBefore(hd, card.firstChild);
+      }
+    }
+    if (hd) { hd.classList.add('has-fold'); hd.appendChild(btn); }
+    else { card.classList.add('card-nohd'); card.insertBefore(btn, card.firstChild); }
+    if (state[key]) card.classList.add('folded');
+    btn.onclick = (e) => {
+      e.stopPropagation(); e.preventDefault();
+      card.classList.toggle('folded');
+      const st = shFoldLoad();
+      if (card.classList.contains('folded')) st[key] = 1; else delete st[key];
+      shFoldSave(st);
+    };
+  }
+}
+shDecorateFolds();
+/* v1.9.80：当前页全部收起 / 全部展开 */
+(function initFoldAll(){
+  const btn = $('foldAllBtn'); if (!btn) return;
+  const pageCards = () => { const p = document.querySelector('.page.on'); return p ? Array.from(p.querySelectorAll('.card[data-fold-key]')) : []; };
+  const syncLabel = () => { const cs = pageCards(); btn.textContent = (cs.length && cs.every(c => c.classList.contains('folded'))) ? '全部展开' : '全部收起'; };
+  btn.onclick = () => {
+    const cs = pageCards(); if (!cs.length) return;
+    const fold = !cs.every(c => c.classList.contains('folded'));
+    const st = shFoldLoad();
+    cs.forEach(c => { c.classList.toggle('folded', fold); const k = c.dataset.foldKey; if (fold) st[k] = 1; else delete st[k]; });
+    shFoldSave(st); syncLabel();
+  };
+  document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#nav button')) setTimeout(syncLabel, 0); });
+  setTimeout(syncLabel, 50); syncLabel();
+})();
+
+/* v1.9.81：界面语言下拉框 —— 设置窗立即切换，并同步 PS 插件面板；其它浮窗通过 theme-apply 广播刷新 */
+(function initUiLang(){
+  const sel = $('uiLang'); if (!sel) return;
+  const langs = (window.SH_I18N && SH_I18N.LANGS) || [{ code:'zh-CN', name:'简体中文' }];
+  sel.innerHTML = langs.map(l => '<option value="' + l.code + '">' + l.name + '</option>').join('');
+  try { sel.value = (window.SH_I18N && SH_I18N.getLang()) || 'zh-CN'; } catch (e) { sel.value = 'zh-CN'; }
+  sel.onchange = () => {
+    const code = sel.value;
+    try { if (window.SH_I18N) SH_I18N.setLang(code); } catch (e) { }
+    try { ipcRenderer.invoke('ps-request', { action: 'setLang', params: { lang: code } }); } catch (e) { }
+    try { uiApplyNow(); } catch (e) { }
+    const lg = langs.find(l => l.code === code);
+    inline('uiLangMsg', '已切换：' + (lg ? lg.name : code) + '（PS 插件面板同步）', 'ok');
+  };
+})();
+
+/* v1.9.73：API 设置页 —— 阿里云百炼（三处提示词增强共用一把 Key）+ 通用 API 中转站 */
+(function initApiPage(){
+  const G = id => document.getElementById(id);
+  const shellOpen = (u) => { try { require('electron').shell.openExternal(u); } catch (e) { } };
+  document.querySelectorAll('section[data-page="api"] [data-open]').forEach(b => { b.onclick = () => shellOpen(b.getAttribute('data-open')); });
+  function pill(el, on, extra) { if (!el) return; el.textContent = (on ? '● 已配置' : '○ 未配置') + (extra ? ' · ' + extra : ''); el.classList.toggle('ok', !!on); }
+  window.__apiPageFillDs = function(d) {
+    if (!d) return;
+    const a = d.mossEnhance || {}, b = d.enhance || {}, c = d.t2iEnhance || {};
+    const keys = [a.apiKey, b.apiKey, c.apiKey].map(x => String(x || '').trim());
+    const has = keys.filter(Boolean).length;
+    const inp = G('apiDsKey'); if (inp && !inp.dataset.touched) inp.value = (keys.find(Boolean) || '');
+    pill(G('apiDsPill'), has > 0, has > 0 ? (has === 3 ? '三处提示词增强共用' : ('已配置 ' + has + '/3 处')) : '');
+  };
+  window.__apiPageFillGen = function(cfg) {
+    if (!cfg) return;
+    const base = String(cfg.baseUrl || ''), key = String(cfg.apiKey || ''), model = String(cfg.model || '');
+    const setv = (id, v) => { const el = G(id); if (el && !el.dataset.touched) el.value = v; };
+    setv('apiGenBase', base); setv('apiGenKey', key); setv('apiGenModel', model);
+    pill(G('apiGenPill'), !!(base && key && model), (base && key && model) ? (model || '') : '');
+  };
+  const toggleShow = (btnId, inpId) => { const b = G(btnId), i = G(inpId); if (!b || !i) return; b.textContent = '显示'; b.onclick = () => { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? '隐藏' : '显示'; }; };
+  toggleShow('apiDsShow', 'apiDsKey'); toggleShow('apiGenShow', 'apiGenKey');
+  ['apiDsKey', 'apiGenBase', 'apiGenKey', 'apiGenModel'].forEach(id => { const el = G(id); if (el) el.addEventListener('input', () => { el.dataset.touched = '1'; }); });
+  const saveDs = G('apiDsSave');
+  if (saveDs) saveDs.onclick = async () => {
+    const key = String((G('apiDsKey') || {}).value || '').trim();
+    if (!key) { inline('apiDsMsg', '请先粘贴阿里云百炼的 API 密钥', 'bad'); return; }
+    inline('apiDsMsg', '正在保存到三处提示词优化配置…');
+    try {
+      const r = await ipcRenderer.invoke('ps-request', { action: 'saveSettings', params: { enhance: { apiKey: key }, mossEnhance: { apiKey: key }, t2iEnhance: { apiKey: key } } });
+      const d = r && r.ok && r.data;
+      if (!d) throw new Error((r && r.error) || 'PS 插件未连接（请重启 PS 加载新版插件）');
+      inline('apiDsMsg', '已保存密钥（洗图增强 / 提示词增强 / 文生图提示词增强 三处共用）', 'ok');
+      try { const el = G('apiDsKey'); if (el) el.dataset.touched = ''; fill(d); } catch (e) { }
+    } catch (e) { inline('apiDsMsg', '保存失败：' + ((e && e.message) || e), 'bad'); }
+  };
+  const saveGen = G('apiGenSave');
+  if (saveGen) saveGen.onclick = async () => {
+    const baseUrl = String((G('apiGenBase') || {}).value || '').trim(), apiKey = String((G('apiGenKey') || {}).value || '').trim(), model = String((G('apiGenModel') || {}).value || '').trim();
+    if (!baseUrl || !apiKey || !model) { inline('apiGenMsg', '请把 接口地址 / API 密钥 / 默认模型 三项都填上再保存', 'bad'); return; }
+    inline('apiGenMsg', '正在保存…');
+    try {
+      let cur = {};
+      try { const g = await ipcRenderer.invoke('shuaihu-http-json', { method: 'GET', url: agBase() + '/v1/api-generic' }); cur = (g && g.ok && g.data) || {}; } catch (e) { cur = {}; }
+      const body = { baseUrl: baseUrl, apiKey: apiKey, model: model, protocol: cur.protocol || 'auto', customModels: Array.isArray(cur.customModels) ? cur.customModels : [] };
+      const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'POST', url: agBase() + '/v1/api-generic', body: body });
+      if (!(r && r.ok && r.data)) throw new Error((r && (r.error || (r.data && r.data.error))) || '后端未启动或还是旧版');
+      inline('apiGenMsg', '已保存密钥：' + r.data.model + ' @ ' + r.data.baseUrl + ' · 去浮窗「API编辑（通用）」区即可使用', 'ok');
+      ['apiGenBase', 'apiGenKey', 'apiGenModel'].forEach(id => { const el = G(id); if (el) el.dataset.touched = ''; });
+      try { agFill(r.data); } catch (e) { }
+    } catch (e) { inline('apiGenMsg', '保存失败：' + ((e && e.message) || e), 'bad'); }
+  };
+  const yj = G('apiGenUseYJ'), zz = G('apiGenUseZZ');
+  if (yj) yj.onclick = () => { const el = G('apiGenBase'); if (el) { el.value = 'https://yjapi.yujing-ai.cn/v1'; el.dataset.touched = '1'; } inline('apiGenMsg', '已填入羽境地址（再填上你的羽境 API 密钥后点保存密钥）', 'ok'); };
+  if (zz) zz.onclick = () => { const el = G('apiGenBase'); if (el) { el.value = 'https://api.seedance.nz/v1'; el.dataset.touched = '1'; } inline('apiGenMsg', '已填入 ZhenZhen AI 地址（再填上你的 API 密钥后点保存密钥）', 'ok'); };
+  window.__apiPageInitial = function() { try { if (G('apiDsPill') && G('apiDsPill').textContent.indexOf('读取中') >= 0) { const a = G('apiDsKey'); if (a && a.value) { G('apiDsPill').textContent = '● 已配置'; G('apiDsPill').classList.add('ok'); } else if (a) { G('apiDsPill').textContent = '○ 未配置'; } } } catch (e) { } };
+  /* v0.1.0：豆包网页账号状态（设置 → API 设置）。圆点 + 已登录/请登录；登录窗口复用浮窗的独立扫码窗。 */
+  const dbAcctUrl = () => String(apiBaseNow || 'http://127.0.0.1:8177').replace(/\/+$/, '') + '/v1/doubao-direct/status';
+  async function refreshDbAcct(){
+    const dot = G('dbAcctDot'), st = G('dbAcctState'), nm = G('dbAcctName'), pill = G('dbAcctPill');
+    let ok = false, label = '后端未连', color = '#94a3b8', name = '—';
+    try {
+      const r = await ipcRenderer.invoke('shuaihu-http-json', { method: 'GET', url: dbAcctUrl() });
+      const d = (r && r.ok && r.data) || null;
+      if (d) {
+        const cur = (Array.isArray(d.accounts) ? d.accounts : []).find(a => a.current) || {};
+        /* v0.1.0：以账号池里当前账号的实时登录状态为准（与账号池窗口同源），避免内存 loginInfo 过期仍显示「已登录」 */
+        ok = (typeof cur.loggedIn === 'boolean') ? cur.loggedIn : !!(d.login && d.login.loggedIn === true);
+        name = cur.displayName || cur.name || cur.note || '—';
+        if (ok) { label = '已登录'; color = '#22c55e'; if (d.login.nickname) name = name + '（' + d.login.nickname + '）'; }
+        else {
+          const q = (d.qr && d.qr.state) || 'idle';
+          if (q === 'loading' || q === 'ready' || q === 'scanned') { label = q === 'scanned' ? '已扫码，请确认' : '请扫码登录'; color = '#facc15'; }
+          else { label = '请登录'; color = '#f97316'; }
+        }
+      }
+    } catch (e) { }
+    try { if (dot) dot.style.background = color; if (st) st.textContent = label; if (nm) nm.textContent = name; if (pill) pill.classList.toggle('ok', ok); } catch (e) { }
+  }
+  const dbOpen = G('dbAcctOpen'), dbRef = G('dbAcctRefresh');
+  if (dbOpen) dbOpen.onclick = () => { try { ipcRenderer.send('open-doubao-login-window', {}); inline('dbAcctMsg', '已打开豆包登录窗口', 'ok'); } catch (e) { inline('dbAcctMsg', '打开失败：' + ((e && e.message) || e), 'bad'); } };
+  if (dbRef) dbRef.onclick = () => { refreshDbAcct(); inline('dbAcctMsg', '已刷新豆包账号状态', 'ok'); };
+  setInterval(() => { try { refreshDbAcct(); } catch (e) { } }, 3000);
+  setTimeout(() => { try { refreshDbAcct(); } catch (e) { } }, 800);
+})();
+
+/* v0.1.0：激活授权页 —— 账号登录 / 注册（手机号注册；用户名 + 密码登录；单设备在线） */
+(function initLicensePage(){
+  const G = id => document.getElementById(id);
+  let last = null;
+  function render(info) {
+    if (!info) return;
+    const st = G('licStatus');
+    if (st) { st.textContent = info.statusText || '未登录'; st.className = 'licstatus' + (info.canRun ? ' ok' : (info.logged ? ' trial' : '')); }
+    const mid = G('licMid'); if (mid) mid.textContent = info.mid || '—';
+    /* v0.1.0：登录/退出登录合成一个按钮 —— 已登录只显示「退出登录」，未登录/被顶下线只显示「登录」（+ 注册新账号） */
+    const onNow = !!(info.logged && !info.kicked && info.status !== 'kicked');
+    const bLogin = G('licLogin'), bReg = G('licRegister'), bOut = G('licLogout');
+    if (bLogin) bLogin.style.display = onNow ? 'none' : '';
+    if (bReg) bReg.style.display = onNow ? 'none' : '';
+    if (bOut) bOut.style.display = onNow ? '' : 'none';
+    const rw = G('licRedeem'); if (rw) { rw.disabled = !onNow; rw.title = onNow ? '' : '请先登录账号再输入激活码'; }
+    const srv = G('licServer'); if (srv && document.activeElement !== srv && !srv.dataset.touched) srv.value = info.server || '';
+    const hw = G('licHowto');
+    if (hw) {
+      const wx = info.wechat && info.wechat.indexOf('请填写') < 0 && info.wechat.indexOf('请让') < 0 ? ('作者微信：' + info.wechat + '，') : '';
+      hw.textContent = '体验 / 续期：注册后' + wx + '发消息「体验码」+ 本机机器码，领取 ' + (info.trialDays || 2) + ' 天体验；到期后同样找作者续期。一个账号同一时间只能在一台电脑登录：换电脑直接登录即可，旧电脑会自动下线。未登录 / 到期只限制「跑图」功能；看图、设置、整理素材不受影响。';
+    }
+  }
+  /* v0.1.0：登录状态改由本地后端统一持有（/account/*，config/account.json）——不依赖 PS 插件在线也能登录/退出 */
+  function mapState(j) {
+    const s = (j && j.state) || null; if (!s) return null;
+    return Object.assign({}, s, { statusText: s.msg || '', msg: s.msg || '' });
+  }
+  async function refresh() {
+    try {
+      const j = await ipcRenderer.invoke('account-api', { path: '/account/state', method: 'GET' });
+      const d = mapState(j);
+      if (d && d.mid) { last = d; render(d); }
+      else if (!last) { const st = G('licStatus'); if (st) st.textContent = '正在连接本地工作台后端…'; }
+    } catch (e) { }
+  }
+  async function call(action, params) {
+    try {
+      let p = '/account/state', body;
+      if (action === 'accountLogin') { p = '/account/login'; body = { username: params && params.username, password: params && params.password }; }
+      else if (action === 'accountRegister') { p = '/account/register'; body = { username: params && params.username, phone: params && params.phone, password: params && params.password }; }
+      else if (action === 'accountLogout') { p = '/account/logout'; body = {}; }
+      else if (action === 'accountSetServer') { p = '/account/server'; body = { url: params && params.url }; }
+      else if (action === 'accountHeartbeat') { p = '/account/heartbeat'; body = {}; }
+      else if (action === 'accountRedeem') { p = '/account/redeem'; body = { code: params && params.code }; }
+      const j = await ipcRenderer.invoke('account-api', { path: p, method: body === undefined ? 'GET' : 'POST', body: body });
+      if (j && j.state) { last = mapState(j); render(last); }
+      if (j && j.ok === false) return { ok: false, msg: j.msg || j.error || '操作失败', state: j.state };
+      return j || { ok: false, msg: '本地工作台后端未响应' };
+    } catch (e) { return { ok: false, msg: (e && e.message) || String(e) }; }
+  }
+  const btnLogin = G('licLogin');
+  if (btnLogin) btnLogin.onclick = async () => {
+    const u = (G('licUser').value || '').trim(), p = G('licPass').value || '';
+    if (!u || !p) { inline('licMsg', '请输入用户名和密码', 'bad'); return; }
+    inline('licMsg', '正在登录…');
+    const d = await call('accountLogin', { username: u, password: p });
+    if (d.ok) { inline('licMsg', (d.msg || '登录成功') + (d.kickedOther ? '（已把旧电脑顶下线）' : ''), 'ok'); if (G('licPass')) G('licPass').value = ''; }
+    else inline('licMsg', d.msg || '登录失败', 'bad');
+  };
+  const btnReg = G('licRegister');
+  if (btnReg) btnReg.onclick = async () => {
+    const u = (G('licUser').value || '').trim(), ph = (G('licPhone').value || '').trim(), p = G('licPass').value || '';
+    if (!u || !ph || !p) { inline('licMsg', '注册请填：用户名 + 手机号 + 密码', 'bad'); return; }
+    inline('licMsg', '正在注册…');
+    const d = await call('accountRegister', { username: u, phone: ph, password: p });
+    if (d.ok) { inline('licMsg', '注册成功并已登录 · ' + (d.msg || ''), 'ok'); if (G('licPass')) G('licPass').value = ''; }
+    else inline('licMsg', d.msg || '注册失败', 'bad');
+  };
+  const btnOut = G('licLogout');
+  if (btnOut) btnOut.onclick = async () => { const d = await call('accountLogout', {}); inline('licMsg', d.ok ? '已退出登录' : (d.msg || '退出失败'), d.ok ? 'ok' : 'bad'); };
+  /* v0.1.0：激活码 / 体验码 兑换（需要先登录） */
+  const btnRedeem = G('licRedeem');
+  if (btnRedeem) btnRedeem.onclick = async () => {
+    const code = String((G('licCode') || {}).value || '').trim();
+    if (!code) { inline('licMsg', '请输入激活码 / 体验码', 'bad'); return; }
+    inline('licMsg', '正在激活…');
+    const d = await call('accountRedeem', { code: code });
+    if (d.ok) { inline('licMsg', d.msg || '激活成功', 'ok'); if (G('licCode')) G('licCode').value = ''; }
+    else inline('licMsg', d.msg || '激活失败', 'bad');
+  };
+  const codeInp = G('licCode');
+  if (codeInp) codeInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { try { e.preventDefault(); btnRedeem && btnRedeem.click(); } catch (x) { } } });
+  const btnSrv = G('licSaveServer');
+  if (btnSrv) btnSrv.onclick = async () => {
+    const url = (G('licServer').value || '').trim();
+    const d = await call('accountSetServer', { url: url });
+    const srv = G('licServer'); if (srv) srv.dataset.touched = '';
+    inline('licMsg', d.ok ? ('授权服务器已设为：' + (d.msg || '')) : (d.msg || '保存失败'), d.ok ? 'ok' : 'bad');
+    setTimeout(refresh, 600);
+  };
+  const srvInp = G('licServer'); if (srvInp) srvInp.addEventListener('input', () => { srvInp.dataset.touched = '1'; });
+  const cp = G('licCopyMid');
+  if (cp) cp.onclick = () => { try { const t = String((G('licMid') && G('licMid').textContent) || '').trim(); if (!t || t === '—') { inline('licMsg', '还没有读到机器码：等 PS 插件连上再试', 'bad'); return; } ipcRenderer.send('copy-text', t); inline('licMsg', '已复制机器码：' + t, 'ok'); } catch (e) { inline('licMsg', '复制失败：' + ((e && e.message) || e), 'bad'); } };
+  document.querySelectorAll('.nav button').forEach(b => { if (b.dataset.page === 'license') b.addEventListener('click', refresh); });
+  refresh();
+  setInterval(() => { try { const sec = document.querySelector('section.page[data-page="license"]'); if (sec && sec.classList.contains('on')) refresh(); } catch (e) { } }, 2500);
+})();
+
+/* v1.9.73：让已有的配置读取函数（fill / agFill）顺带回填 API 设置页 */
+(function wrapApiFill(){
+  try {
+    const of = fill, og = agFill;
+    fill = function(d) { of(d); try { if (window.__apiPageFillDs) window.__apiPageFillDs(d); } catch (e) { } };
+    agFill = function(cfg) { og(cfg); try { if (window.__apiPageFillGen) window.__apiPageFillGen(cfg); } catch (e) { } };
+  } catch (e) { }
+})();
+
+
+load();
+readFeather();
+loadVersions();
+</script>
+<!-- v1.9.28：头像裁切弹窗 -->
+<div id="ballCropMask" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);align-items:center;justify-content:center">
+  <div style="width:400px;max-width:92vw;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px">裁切头像（在图上拖动调整位置，滑块缩放；保存后按 256×256 圆形显示）</div>
+    <div style="display:flex;justify-content:center"><canvas id="ballCropCanvas" width="300" height="300" style="border-radius:10px;background:#0b0f14"></canvas></div>
+    <div class="sliderline" style="margin-top:10px"><span class="end">缩小</span><input type="range" id="ballCropZoom" min="100" max="400" step="5" value="100"><span class="end">放大</span></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:12px"><span class="msg" id="ballCropMsg" style="flex:1 1 auto"></span><button class="btn" id="ballCropCancel">取消</button><button class="btn primary" id="ballCropOk">保存头像</button></div>
+  </div>
+</div>
+
+<script id="shHideLocalModel">
+/* v0.1.0：非整套包（api_doubao=API+豆包/Mac、local_doubao=本地+豆包）——设置页隐藏/去掉本地模型相关选项、提示、标题 */
+(function(){
+  try{
+    var ed='all'; try{ ed=(JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'edition.json'),'utf8'))||{}).edition||'all'; }catch(e){}
+    if(ed==='all') return;
+    var RE=/本地模型|GGUF|ComfyUI|本地引擎|本地工作流|本地版|本地SD|本地 SD/i;
+    document.querySelectorAll('select option').forEach(function(o){ if(RE.test(o.textContent)) { try{ o.parentNode.removeChild(o); }catch(e1){} } });
+    document.querySelectorAll('.apihint,.apidesc,p,li,label,div,span,small').forEach(function(el){
+      if(!el.children || el.children.length!==0) return;
+      if(!RE.test(el.textContent)) return;
+      if(/脚本|正在读取/.test(el.textContent)) return;
+      el.style.display='none';
+    });
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); var arr=[]; while(w.nextNode()) arr.push(w.currentNode);
+    arr.forEach(function(x){
+      var v=x.nodeValue; if(!v||!RE.test(v)) return;
+      var tn=(x.parentNode&&x.parentNode.tagName)||''; if(/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/i.test(tn)) return;
+      var nv=v.replace(/[（(][^）)]*(本地模型|GGUF|ComfyUI)[^）)]*[）)]/g,'').replace(/\s*\/\s*本地模型/g,'').replace(/本地模型[^，。；;]*[，。；;]?/g,'').replace(/[，。；;]?\s*GGUF[^，。；;]*/g,'').replace(/ComfyUI/gi,'').replace(/本地引擎|本地工作流|本地版|本地\s?SD/gi,'');
+      if(/^\s*[·\/|]\s*$/.test(nv)) nv='';
+      x.nodeValue=nv;
+    });
+    document.querySelectorAll('*').forEach(function(el){ if(el.children && el.children.length===0 && el.textContent.indexOf('提示词优化')>=0 && el.textContent.indexOf('本地模型')>=0) el.textContent=el.textContent.replace(/\s*\/\s*本地模型/,''); });
+  }catch(e){}
+})();
+</script>
+<script id="shCtxMenu">
+/* v0.1.0：输入框/文本域右键菜单（剪切/复制/粘贴/全选），键盘快捷键失效时可用鼠标操作 */
+(function(){ try{ var ipc=require('electron').ipcRenderer; document.addEventListener('contextmenu', function(e){ var t=e.target; if(t && (t.tagName==='INPUT' || t.tagName==='TEXTAREA')){ e.preventDefault(); ipc.send('show-input-menu'); } }, true); }catch(e){} })();
+</script>
+<script id="sdShowToggle">
+/* v0.1.0：SD 区是否在功能菜单显示 —— localStorage「shuaihu.showSd」（默认开），浮窗 viewAllowed 每次建菜单时实时读 */
+(function(){ try{
+  var sw=document.getElementById('sdShowSw'), cb=document.getElementById('sdShowHidden');
+  if(!sw) return;
+  function on(){ try{ return localStorage.getItem('shuaihu.showSd')!=='0'; }catch(e){ return true; } }
+  function paint(){ var v=on(); if(cb) cb.checked=v; sw.classList.toggle('on', v); }
+  paint();
+  sw.onclick=function(){ try{ localStorage.setItem('shuaihu.showSd', on()?'0':'1'); }catch(e){} paint(); };
+}catch(e){} })();
+</script>
+<script id="defaultPageByLogin">
+/* v0.1.0：设置窗默认页 —— 未登录默认「激活授权」，已登录默认「界面与浮窗」 */
+(function(){ try{
+  if (typeof ipcRenderer === 'undefined' || !ipcRenderer.invoke) { showPage('license'); return; }
+  ipcRenderer.invoke('account-api', { path: '/account/state', method: 'GET' }).then(function(j){
+    try {
+      var st = j && (j.state || (j.data && j.data.state) || j);
+      var logged = !!(st && (st.logged === true || st.loggedIn === true) && !st.kicked);
+      showPage(logged ? 'ui' : 'license');
+    } catch (e) { showPage('license'); }
+  }).catch(function(){ try { showPage('license'); } catch (e) { } });
+}catch(e){} })();
+</script>
+<script id="aboutUpdateJs">
+/* v0.1.0：关于页「检测更新」—— 手动查 GitHub Release 最新版，有新版可点「立即更新」（走主进程 app-update）或打开下载页 */
+(function(){ try{
+  var btn=document.getElementById('updCheckBtn'), doBtn=document.getElementById('updDoBtn'), pageBtn=document.getElementById('updPageBtn'), msg=document.getElementById('updMsg');
+  if(!btn) return;
+  var cur=null, LOCAL='0.1.0';
+  function cmp(a,b){ a=String(a).split('.').map(Number); b=String(b).split('.').map(Number); for(var i=0;i<3;i++){ var x=a[i]||0,y=b[i]||0; if(x!==y) return x>y?1:-1; } return 0; }
+  btn.onclick=async function(){ try{
+    btn.disabled=true; if(msg) msg.textContent='正在检测最新版本…';
+    var r=await ipcRenderer.invoke('shuaihu-http-json',{method:'GET',url:'https://api.github.com/repos/jiangzhongying07/shuaihu-aigc/releases/latest'});
+    var j=r&&r.ok&&r.data;
+    if(!j||!j.tag_name){ if(msg) msg.textContent='检测失败：连不上 GitHub（'+((r&&r.error)||'网络错误')+'）'; btn.disabled=false; return; }
+    var v=String(j.tag_name).replace(/^v/i,'');
+    cur={version:v, notes:String(j.body||'').slice(0,500), url:'https://ps.20082020.xyz/shuaihu-mac.zip', page:j.html_url||''};
+    if (cmp(v, LOCAL)>0) { if(msg) msg.textContent='发现新版本 v'+v+'（当前 v'+LOCAL+'）—— 点「立即更新」自动下载安装，或点「下载页」手动下载。'; doBtn.style.display=''; pageBtn.style.display=''; }
+    else { if(msg) msg.textContent='已是最新版本（v'+LOCAL+'）'; doBtn.style.display='none'; pageBtn.style.display='none'; }
+    btn.disabled=false;
+  }catch(e){ btn.disabled=false; if(msg) msg.textContent='检测失败：'+((e&&e.message)||e); } };
+  doBtn.onclick=async function(){ try{
+    doBtn.disabled=true; if(msg) msg.textContent='正在下载并安装更新，请稍候…';
+    var r=await ipcRenderer.invoke('app-update', cur||{});
+    if(msg) msg.textContent=(r&&r.msg)||'更新完成';
+    if(!(r&&r.ok===false)) doBtn.style.display='none'; else doBtn.disabled=false;
+  }catch(e){ doBtn.disabled=false; if(msg) msg.textContent='更新失败：'+((e&&e.message)||e); } };
+  pageBtn.onclick=function(){ try{ require('electron').shell.openExternal('https://ps.20082020.xyz/'); }catch(e){} };
+}catch(e){} })();
+</script>
+<script id="maskExpandJs">
+/* v0.1.0：默认选区外扩设置 —— 百分比（长边 1.5%，夹 3–15px）/ 固定像素（默认 15），存 localStorage shuaihu.maskExpand，插件计算时读取 */
+(function(){ try{
+  var KEY='shuaihu.maskExpand';
+  var modeBox=document.getElementById('maskExpandMode'), val=document.getElementById('maskExpandVal'), msg=document.getElementById('maskExpandMsg');
+  function load(){ try{ var o=JSON.parse(localStorage.getItem(KEY)||'null'); if(o&&(o.mode==='px'||o.mode==='pct')) return o; }catch(e){} return {mode:'pct', pct:1.5, px:15}; }
+  var st=load();
+  function paint(){
+    if(modeBox) Array.prototype.forEach.call(modeBox.querySelectorAll('b'), function(b){ b.classList.toggle('on', b.getAttribute('data-mode')===st.mode); });
+    if(val){ val.step = st.mode==='pct' ? '0.1' : '1'; val.value = st.mode==='pct' ? st.pct : st.px; }
+    if(msg) msg.textContent = st.mode==='pct' ? ('例：长边 1000px → ' + Math.max(3,Math.min(15,Math.round(1000*(Number(st.pct)||1.5)/100))) + ' px（3–15 封顶）') : ('固定 ' + Math.max(0,Math.min(64,Math.round(Number(st.px)||0))) + ' px');
+  }
+  function save(){ if(st.mode==='pct') st.pct=Math.max(0,Math.min(5,Number(val.value)||0)); else st.px=Math.max(0,Math.min(64,Math.round(Number(val.value)||0))); try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} paint(); }
+  if(modeBox) Array.prototype.forEach.call(modeBox.querySelectorAll('b'), function(b){ b.onclick=function(){ st.mode=b.getAttribute('data-mode'); save(); }; });
+  if(val) val.onchange=save;
+  paint();
+}catch(e){} })();
+</script>
+</body>
+</html>

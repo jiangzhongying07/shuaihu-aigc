@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>豆包账号</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: #0a0f17; color: #e6eef8; font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+  .dragbar { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; background: linear-gradient(180deg, #101826, #0b121c); border-bottom: 1px solid rgba(140, 168, 205, .16); -webkit-app-region: drag; }
+  .dragbar .ttl { font-size: 12.5px; font-weight: 700; letter-spacing: .5px; color: #cfe0f2; }
+  .dragbar .wb { display: flex; gap: 4px; -webkit-app-region: no-drag; }
+  .dragbar .wb button { width: 32px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: #9fb2c8; font-size: 13px; cursor: pointer; }
+  .dragbar .wb button:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+  .dragbar .wb button.x:hover { background: #c0392b; color: #fff; }
+  .wrap { padding: 10px 14px 10px; display: flex; flex-direction: column; gap: 9px; height: calc(100% - 40px); overflow-y: auto; position: relative; }
+  .wrap::-webkit-scrollbar { width: 7px; } .wrap::-webkit-scrollbar-thumb { background: rgba(140, 168, 205, .3); border-radius: 4px; }
+  .topbtns { display: flex; gap: 8px; }
+  .topbtns button { flex: 1 1 0; height: 34px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, .3); background: rgba(148, 163, 184, .11); color: #dbe7f5; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .topbtns button:hover { background: rgba(148, 163, 184, .22); }
+  /* ── v0.1.0：豆包入口自检（浏览器是否安装） ── */
+  .envcard { border: 1px solid rgba(94, 234, 212, .32); border-radius: 12px; background: #101a24; padding: 9px 10px; display: flex; flex-direction: column; gap: 7px; }
+  .envcard[hidden] { display: none; }
+  .envcard.bad { border-color: rgba(251, 191, 36, .55); background: #1f1a10; }
+  .env-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 700; color: #d9fbf4; }
+  .envcard.bad .env-hd { color: #fde68a; }
+  .env-hd button { border: 0; background: transparent; color: #8ea3ba; font-size: 11px; cursor: pointer; font-family: inherit; padding: 1px 4px; }
+  .env-hd button:hover { color: #fff; }
+  .env-msg { font-size: 11.5px; line-height: 1.55; color: #a8bad2; word-break: break-all; user-select: text; }
+  .env-actions { display: flex; gap: 7px; }
+  .env-actions button { flex: 1 1 0; height: 30px; border-radius: 8px; border: 1px solid rgba(94, 234, 212, .5); background: rgba(45, 212, 191, .16); color: #ccfbf1; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .env-actions button:hover { background: rgba(45, 212, 191, .3); }
+  .env-actions button.ghost { border-color: rgba(148, 163, 184, .35); background: rgba(148, 163, 184, .1); color: #dbe7f5; }
+  .env-actions button.ghost:hover { background: rgba(148, 163, 184, .22); }
+  .guide { border-top: 1px solid rgba(148, 163, 184, .18); padding-top: 7px; font-size: 11px; color: #b8c8db; line-height: 1.65; }
+  .guide[hidden] { display: none; }
+  .guide b { color: #fde68a; }
+  .guide ol { margin: 4px 0 0; padding-left: 18px; }
+  .guide li { margin: 2px 0; }
+  .guide .os { display: flex; gap: 6px; margin-bottom: 4px; }
+  .guide .os button { border: 1px solid rgba(148, 163, 184, .32); background: rgba(148, 163, 184, .1); color: #cbd5e1; border-radius: 7px; font-size: 11px; padding: 2px 8px; cursor: pointer; font-family: inherit; }
+  .guide .os button.on { border-color: rgba(94, 234, 212, .7); background: rgba(45, 212, 191, .18); color: #ccfbf1; }
+  #btnAdd { border-color: rgba(94, 234, 212, .55); background: linear-gradient(180deg, rgba(20, 150, 136, .30), rgba(13, 90, 84, .26)); color: #eafffb; }
+  #btnAdd:hover { background: linear-gradient(180deg, rgba(20, 170, 152, .46), rgba(13, 110, 100, .36)); }
+  /* ── 扫码登录卡片（加号/改用浏览器窗口时才出现，仿羽境） ── */
+  .qrcard { width: 100%; border: 1px solid rgba(148, 163, 184, .24); border-radius: 14px; background: #101722; padding: 10px 12px 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; }
+  .qrcard[hidden] { display: none; }
+  .qr-hd { width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: #e6eef8; }
+  .qr-hd button { width: 22px; height: 22px; border: 0; border-radius: 6px; background: transparent; color: #8497ad; cursor: pointer; font-size: 12px; }
+  .qr-hd button:hover { background: rgba(239, 68, 68, .22); color: #fecaca; }
+  #qrBox { width: 184px; height: 184px; flex: 0 0 auto; margin: 0 auto; position: relative; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #qrImg { display: none; position: absolute; inset: 0; margin: auto; width: 184px; height: 184px; max-width: 100%; max-height: 100%; object-fit: contain; object-position: center center; }
+  #qrState { display: none; color: #64748b; font-size: 12.5px; text-align: center; padding: 0 12px; line-height: 1.6; }
+  #qrBox.ok { background: #0f2a22; border: 1px solid rgba(94, 234, 212, .35); }
+  #qrBox.ok #qrState { display: flex; color: #6ee7b7; font-weight: 700; align-items: center; justify-content: center; width: 100%; height: 100%; }
+  #qrBox.wait #qrState, #qrBox.err #qrState { display: flex; background: #fff; width: 100%; height: 100%; align-items: center; justify-content: center; }
+  #qrBox.err #qrState { color: #dc6a6a; }
+  #qrMsg { width: 100%; flex: 0 0 auto; margin-top: 2px; position: relative; z-index: 1; font-size: 12px; color: #a8bad2; text-align: center; line-height: 1.5; min-height: 18px; }
+  .qr-btns { display: flex; gap: 8px; width: 100%; }
+  .qr-btns button { flex: 1 1 0; height: 32px; border-radius: 9px; border: 1px solid rgba(148, 163, 184, .3); background: rgba(148, 163, 184, .10); color: #dbe7f5; font-size: 12px; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .qr-btns button:hover { background: rgba(148, 163, 184, .22); }
+  #btnQrBrowser { border-color: rgba(94, 234, 212, .45); color: #ccfbf1; }
+  /* ── 账号池 ── */
+  .pool { border: 1px solid rgba(148, 163, 184, .18); border-radius: 12px; background: #0e1520; padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .pool-hd { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: #9db0c6; }
+  .pool-hd b { color: #6ee7b7; font-size: 12px; margin-left: 4px; }
+  .pool-hd .hint { font-size: 10px; color: #6b7f96; }
+  #accts { display: flex; flex-direction: column; gap: 8px; }
+  .acct { border: 1px solid rgba(148, 163, 184, .22); border-radius: 10px; background: #111a27; padding: 8px 9px 8px; display: flex; flex-direction: column; gap: 7px; cursor: pointer; }
+  .acct.primary { border-color: rgba(167, 139, 250, .80); box-shadow: 0 0 0 1px rgba(167, 139, 250, .25) inset; }
+  .acct.paused { opacity: .70; }
+  .acct-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .acct-hd .nm { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #e8f0fb; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-hd .nm .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex: 0 0 auto; }
+  .acct-hd .nm .dot.on { background: #22c55e; box-shadow: 0 0 7px rgba(34, 197, 94, .85); }
+  .acct-hd .nm .tag { flex: 0 0 auto; font-size: 9.5px; font-weight: 600; color: #c4b5fd; border: 1px solid rgba(167, 139, 250, .5); background: rgba(124, 58, 237, .18); border-radius: 5px; padding: 1px 4px; }
+  .badge { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+  .badge.ok { color: #6ee7b7; background: rgba(34, 197, 94, .16); border: 1px solid rgba(34, 197, 94, .35); }
+  .badge.off { color: #9fb2c8; background: rgba(148, 163, 184, .12); border: 1px solid rgba(148, 163, 184, .28); }
+  .badge.pause { color: #fca5a5; background: rgba(239, 68, 68, .14); border: 1px solid rgba(239, 68, 68, .35); }
+  .badge.cool { color: #fbbf24; background: rgba(245, 158, 11, .14); border: 1px solid rgba(245, 158, 11, .38); }
+  .acct-btns { display: flex; gap: 5px; }
+  .acct-btns button { flex: 1 1 0; height: 27px; border-radius: 7px; border: 1px solid rgba(148, 163, 184, .28); background: rgba(148, 163, 184, .08); color: #dbe7f5; font-size: 11.5px; cursor: pointer; font-family: inherit; white-space: nowrap; padding: 0 2px; }
+  .acct-btns button:hover { background: rgba(148, 163, 184, .2); border-color: rgba(148, 163, 184, .5); }
+  .acct-btns button[data-act="open"] { color: #ccfbf1; border-color: rgba(94, 234, 212, .40); background: rgba(45, 212, 191, .10); }
+  .acct-btns button[data-act="open"]:hover { background: rgba(45, 212, 191, .22); border-color: rgba(94, 234, 212, .75); }
+  .acct-btns button[data-act="remove"] { color: #f87171; border-color: rgba(248, 113, 113, .38); background: rgba(239, 68, 68, .08); }
+  .acct-btns button[data-act="remove"]:hover { background: rgba(239, 68, 68, .2); border-color: rgba(248, 113, 113, .75); }
+  .acct-btns button[data-act="pause"].on { color: #fca5a5; border-color: rgba(248, 113, 113, .45); }
+  /* ── 指定出图账号 ── */
+  .pick { border: 1px solid rgba(148, 163, 184, .18); border-radius: 12px; background: #0e1520; padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .pick-hd { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: #9db0c6; }
+  .pick-hd .avail { color: #6ee7b7; font-weight: 700; font-size: 11.5px; }
+  select#pickSel { width: 100%; height: 34px; border-radius: 9px; border: 1px solid rgba(167, 139, 250, .55); background: #151d2e; color: #ede9fe; font-size: 12.5px; font-weight: 600; font-family: inherit; padding: 0 6px; outline: none; cursor: pointer; }
+  select#pickSel option { background: #0f151d; color: #e6eef8; }
+  .pick-note { font-size: 10.5px; color: #6b7f96; line-height: 1.5; }
+  .sub { font-size: 11px; color: #7f93aa; line-height: 1.5; text-align: center; }
+  .amsg { min-height: 18px; font-size: 12px; color: #93c5fd; text-align: center; line-height: 1.5; word-break: break-all; }
+  .amsg.bad { color: #fca5a5; } .amsg.ok { color: #86efac; }
+  .foot { margin-top: auto; text-align: center; font-size: 10.5px; color: #5f7389; line-height: 1.5; padding-top: 2px; }
+  #btnLogout { align-self: center; border: 0; background: transparent; color: #8497ad; font-size: 11px; cursor: pointer; padding: 2px 6px; text-decoration: underline; font-family: inherit; }
+  #btnLogout:hover { color: #fca5a5; }
+  #btnLogout:disabled { opacity: .4; cursor: default; text-decoration: none; }
+  /* ── 备注小弹层 ── */
+  #noteMask { position: absolute; inset: 0; background: rgba(4, 8, 14, .72); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  #noteMask[hidden] { display: none; }
+  #noteCard { width: 300px; background: #101826; border: 1px solid rgba(140, 168, 205, .32); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+  #noteCard .nt { font-size: 12.5px; font-weight: 700; color: #e6eef8; }
+  #noteInp { height: 34px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, .34); background: #0b121c; color: #eef4ff; font-size: 13px; font-family: inherit; padding: 0 9px; outline: none; user-select: text; }
+  #noteInp:focus { border-color: #5eead4; }
+  #noteCard .nb { display: flex; gap: 8px; }
+  #noteCard .nb button { flex: 1 1 0; height: 31px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, .3); background: rgba(148, 163, 184, .1); color: #dbe7f5; font-size: 12px; cursor: pointer; font-family: inherit; }
+  #noteSave { border-color: rgba(94, 234, 212, .6) !important; background: rgba(45, 212, 191, .25) !important; color: #eafffb !important; }
+  .dlbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 4px;padding:8px 10px;border-radius:9px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.10);font-size:11.5px;color:#fde68a}
+  .dlbar button{height:26px;padding:0 9px;border-radius:7px;border:1px solid rgba(251,191,36,.6);background:rgba(251,191,36,.16);color:#fef3c7;font-size:11.5px;cursor:pointer;font-family:inherit}
+  .dlbar button:hover{background:rgba(251,191,36,.28)}
+  .dlbar .dlurl{color:#fcd34d;user-select:text;font-family:Consolas,monospace;font-size:11px}
+  .env-alt{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(251,191,36,.35);display:flex;flex-direction:column;gap:6px}
+  .env-alt .alt-title{font-size:11.5px;color:#fde68a;font-weight:700}
+  .env-alt .alt-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11.5px;color:#fef3c7}
+  .env-alt button{height:26px;padding:0 9px;border-radius:7px;border:1px solid rgba(251,191,36,.6);background:rgba(251,191,36,.16);color:#fef3c7;font-size:11.5px;cursor:pointer;font-family:inherit}
+  .env-alt button:hover{background:rgba(251,191,36,.28)}
+  .env-alt .dlurl{color:#fcd34d;user-select:text;font-family:Consolas,monospace;font-size:10.5px}
+  .env-alt .dlcode{color:#fde68a;font-size:11px;font-weight:700;white-space:nowrap}
+</style>
+</head>
+<body>
+  <div class="dragbar">
+    <span class="ttl">豆包账号 · 账号池</span>
+    <div class="wb">
+      <button id="btnMin" title="最小化">—</button>
+      <button id="btnClose" class="x" title="关闭">✕</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="topbtns">
+      <button id="btnAdd" title="新建一个独立隔离的豆包账号，并在后台静默获取它的登录二维码">＋ 扫码加号</button>
+      <button id="btnRefresh" title="刷新账号列表与登录状态">刷新</button>
+    </div>
+
+    <div id="envCard" class="envcard" hidden>
+      <div class="env-hd"><span id="envTitle">① 环境自检：正在检测本机浏览器…</span><button id="envToggle" title="展开/收起安装教程">教程 ▾</button></div>
+      <div id="envMsg" class="env-msg">正在检测 Google Chrome / Edge / Chromium…</div>
+      <div class="env-actions" id="envActions" hidden>
+        <button id="envDownload" title="打开 Google Chrome 官方下载页（系统默认浏览器）">打开 Chrome 官网下载</button>
+        <button id="envRecheck" class="ghost" title="安装完 Chrome 后点这里重新自检">装好了，重新自检</button>
+      </div>
+      <div class="env-alt" id="envAlt" hidden>
+        <div class="alt-title">其他下载方式（Google Chrome 安装包）</div>
+        <div class="alt-row"><button id="altBaidu" title="打开百度网盘分享页">百度网盘</button><span class="dlurl">https://pan.baidu.com/s/16xiapSr-hh5SbqMO1CCokQ?pwd=SHHA</span><span class="dlcode">提取码 SHHA</span></div>
+        <div class="alt-row"><button id="altQuark" title="打开夸克网盘分享页">夸克网盘</button><span class="dlurl">https://pan.quark.cn/s/308549cdaf01?pwd=ADMD</span><span class="dlcode">提取码 ADMD</span></div>
+        <div class="alt-row"><button id="altDirect" title="打开直接下载链接">直接下载</button><span class="dlurl">https://pan.20082020.xyz/s/JBCG/SHHU</span></div>
+      </div>
+      <div id="envGuide" class="guide" hidden>
+        <div class="os"><button id="envWin" class="on">Windows 安装</button><button id="envMac">macOS 安装</button></div>
+        <div id="envGuideBody"></div>
+      </div>
+    </div>
+
+    <div id="qrCard" class="qrcard" hidden>
+      <div class="qr-hd"><span id="qrTitle">扫码登录：豆包账号</span><button id="qrClose" title="收起扫码卡片">✕</button></div>
+      <div id="qrBox"><img id="qrImg" alt="豆包登录二维码"><div id="qrState">正在后台静默获取二维码…</div></div>
+      <div id="qrMsg"></div>
+      <div class="qr-btns">
+        <button id="btnQrRefresh" title="重新获取当前账号的登录二维码">刷新二维码</button>
+        <button id="btnQrBrowser" title="用可见的 Chrome 窗口打开豆包登录页（doubao.com/chat/create-image），可直接在窗口里扫码/登录">改用浏览器窗口</button>
+      </div>
+    </div>
+
+    <div class="pool">
+      <div class="pool-hd"><span>账号池<b id="poolCount">0/0</b></span><span class="hint">点卡片=指定出图账号 · 打开网页=用该账号的 Chrome 开豆包</span></div>
+      <div id="accts"></div>
+    </div>
+
+    <div class="pick">
+      <div class="pick-hd"><span>指定出图账号</span><span id="pickAvail" class="avail">0/0 可用</span></div>
+      <select id="pickSel" title="指定出图账号：自动分配=每次在可用账号里轮换；选某个账号=固定用它出图"></select>
+      <div class="pick-note" id="pickNote">自动分配：每次在已登录、未暂停的账号里轮换使用（额度用完会自动换下一个）；选具体账号则优先用它出图。</div>
+    </div>
+
+    <button id="btnLogout" title="退出当前指定账号的豆包登录态">退出当前登录</button>
+    <div id="actMsg" class="amsg"></div>
+    <div class="dlbar" id="dlBar">没装浏览器？<button id="dlChromeBar" title="打开 Google Chrome 官方下载页">打开 Chrome 官网下载</button><span class="dlurl">https://www.google.com/chrome/</span><button id="dlBaiduBar" title="百度网盘下载 Chrome">百度网盘</button><button id="dlQuarkBar" title="夸克网盘下载 Chrome">夸克网盘</button><button id="dlDirectBar" title="直接下载 Chrome">直接下载</button></div>
+    <div class="foot">扫码成功后账号卡片会显示「已登录」；跑图用上面「指定出图账号」里的选择（或自动分配）</div>
+
+    <div id="noteMask" hidden>
+      <div id="noteCard">
+        <div class="nt">备注 · <span id="noteWho"></span></div>
+        <input id="noteInp" type="text" maxlength="20" placeholder="例如：主号 / 备用 / 公司号（留空恢复默认名）">
+        <div class="nb"><button id="noteCancel">取消</button><button id="noteSave">保存</button></div>
+      </div>
+    </div>
+  </div>
+<script>
+const { ipcRenderer } = require('electron');
+const API = 'http://127.0.0.1:8177/v1/doubao-direct';
+const $ = id => document.getElementById(id);
+let st = null, busy = false, timer = null, autoStarted = false;
+let pickSig = '', noteEditId = '';
+/* v0.1.0：入口自检状态 —— 没装 Chrome 就拦住扫码，先显示安装教程 */
+let env = null, envChecked = false, envGuideOs = 'windows', envGuideOpen = false;
+const CHROME_DOWNLOAD = 'https://www.google.com/chrome/downloads/';
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function setAct(m, kind) { const el = $('actMsg'); el.textContent = String(m || ''); el.className = 'amsg' + (kind === 'bad' ? ' bad' : (kind === 'ok' ? ' ok' : '')); }
+async function call(method, path, body) {
+  try {
+    const r = await ipcRenderer.invoke('shuaihu-http-json', { method: method, url: API + path, body: body || {} });
+    if (r && r.ok && r.data) return r.data;
+    return { ok: false, error: (r && (r.error || (r.data && r.data.error))) || '本地工作台后端未响应（请确认启动器已启动）' };
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+}
+function dispName(a) { return (a && (a.note || a.name)) || '豆包账号'; }
+function envGuideHtml(os) {
+  if (os === 'macos') {
+    return '<b>macOS 安装 Google Chrome</b><ol>'
+      + '<li>点「打开 Chrome 官网下载」，页面会自动识别 macOS，点「下载 Chrome」。</li>'
+      + '<li>下载完成后打开 <b>Google Chrome.dmg</b>，把 Chrome 图标拖进「应用程序」文件夹。</li>'
+      + '<li>在「启动台 / 应用程序」里打开 Google Chrome，按提示完成首次设置（可跳过导入）。</li>'
+      + '<li>回到本窗口点「装好了，重新自检」；显示「已检测到 Google Chrome」即可扫码登录。</li>'
+      + '<li>若 macOS 提示「无法打开，来自未知开发者」：在「系统设置 → 隐私与安全性」里点「仍要打开」。</li>'
+      + '</ol>';
+  }
+  return '<b>Windows 安装 Google Chrome</b><ol>'
+    + '<li>点「打开 Chrome 官网下载」，页面会自动识别 Windows，点「下载 Chrome」。</li>'
+    + '<li>下载完成后双击 <b>ChromeSetup.exe</b>；弹出「用户账户控制」时点「是」。</li>'
+    + '<li>安装程序会自动下载并安装，按提示完成；首次打开可勾选「设为默认浏览器」或跳过。</li>'
+    + '<li>回到本窗口点「装好了，重新自检」；显示「已检测到 Google Chrome」即可扫码登录。</li>'
+    + '<li>若公司电脑装不了：右键安装程序选「以管理员身份运行」，或联系管理员放行 chrome.exe。</li>'
+    + '</ol>';
+}
+function renderEnv() {
+  const card = $('envCard'); if (!card) return;
+  card.hidden = !envChecked;
+  if (!envChecked) return;
+  const ok = !!(env && env.chromeInstalled);
+  card.className = 'envcard' + (ok ? '' : ' bad');
+  $('envTitle').textContent = ok ? '① 环境自检：浏览器已就绪' : '① 环境自检：未检测到 Google Chrome';
+  $('envMsg').textContent = (env && env.message) || (ok ? '已检测到 Google Chrome' : '未在本机找到 Google Chrome');
+  if (!ok) { try { envGuideOpen = true; } catch (e) { } }
+  $('envActions').hidden = ok;
+  if ($('envAlt')) $('envAlt').hidden = ok;
+  $('envToggle').hidden = ok;
+  $('envGuide').hidden = ok || !envGuideOpen;
+  $('envToggle').textContent = envGuideOpen ? '收起教程 ▴' : '安装教程 ▾';
+  $('envGuideBody').innerHTML = envGuideHtml(envGuideOs);
+  $('envWin').className = envGuideOs === 'windows' ? 'on' : '';
+  $('envMac').className = envGuideOs === 'macos' ? 'on' : '';
+}
+async function checkEnv() {
+  envChecked = false; renderEnv();
+  const r = await call('GET', '/browser-env');
+  env = (r && r.ok !== false) ? r : { ok: false, chromeInstalled: false, message: '自检失败：' + ((r && r.error) || '本地后端未响应') };
+  envChecked = true;
+  if (env && env.platform) envGuideOs = env.platform === 'macos' ? 'macos' : 'windows';
+  renderEnv();
+  return !!(env && env.chromeInstalled);
+}
+function qrActive(q) { return !!(q && ['loading', 'ready', 'scanned', 'expired', 'error'].includes(q.state)); }
+function badgeOf(a) {
+  if (a.paused) return '<span class="badge pause">已暂停</span>';
+  if (a.cooled) return '<span class="badge cool">额度用完</span>';
+  if (a.loggedIn) return '<span class="badge ok">已登录</span>';
+  return '<span class="badge off">未登录</span>';
+}
+function render() {
+  if (!st) return;
+  const qr = st.qr || {}, login = st.login || {}, accts = st.accounts || [];
+  const cur = accts.find(a => a.current) || {};
+  const auto = st.autoMode === true;
+  const usable = accts.filter(a => a.usable).length;
+  /* ── 扫码卡片 ── */
+  const showQr = qrActive(qr) && envChecked && !!(env && env.chromeInstalled);
+  $('qrCard').hidden = !showQr;
+  if (showQr) {
+    $('qrTitle').textContent = '扫码登录：' + dispName(cur);
+    const box = $('qrBox'), img = $('qrImg'), stEl = $('qrState'), msgEl = $('qrMsg');
+    const showImg = !!(qr.qrDataUrl && (qr.state === 'ready' || qr.state === 'scanned'));
+    if (showImg) {
+      if (img.getAttribute('src') !== qr.qrDataUrl) img.src = qr.qrDataUrl;
+      img.style.display = 'block'; box.className = '';
+      stEl.style.display = 'none';
+      msgEl.textContent = qr.state === 'scanned' ? '已扫码，请在手机上点击确认登录' : (qr.message || '打开手机 豆包 / 飞书 App 扫码登录');
+    } else {
+      img.style.display = 'none'; stEl.style.display = 'flex';
+      if (qr.state === 'loading') { box.className = 'wait'; stEl.textContent = '正在后台静默获取二维码…'; msgEl.textContent = qr.message || '正在获取豆包登录二维码…'; }
+      else if (qr.state === 'expired' || qr.state === 'error') { box.className = 'err'; stEl.textContent = qr.state === 'expired' ? '二维码已过期' : '获取二维码失败'; msgEl.textContent = qr.message || '点「刷新二维码」重试'; }
+      else { box.className = 'wait'; stEl.textContent = '正在准备…'; }
+    }
+  }
+  /* ── 账号池卡片 ── */
+  const boxA = $('accts');
+  boxA.innerHTML = accts.map(a => {
+    const primary = !auto && a.current;
+    return '<div class="acct' + (primary ? ' primary' : '') + (a.paused ? ' paused' : '') + '" data-id="' + esc(a.id) + '">'
+      + '<div class="acct-hd"><span class="nm"><b class="dot' + (a.loggedIn ? ' on' : '') + '"></b>' + esc(dispName(a)) + (primary ? '<span class="tag">当前指定</span>' : '') + '</span>' + badgeOf(a) + '</div>'
+      + '<div class="acct-btns">'
+      + '<button data-act="open" title="用这个账号的独立 Chrome 打开豆包（未登录时停在扫码登录页）">打开网页</button>'
+      + '<button data-act="note" title="给这个账号起个备注名（如 主号/备用）">备注</button>'
+      + '<button data-act="pause" class="' + (a.paused ? 'on' : '') + '" title="' + (a.paused ? '恢复这个账号参与出图' : '暂停：暂时不让它参与出图') + '">' + (a.paused ? '恢复' : '暂停') + '</button>'
+      + '<button data-act="remove" title="从账号池移除这个账号">移除</button>'
+      + '</div></div>';
+  }).join('');
+  $('poolCount').textContent = usable + '/' + accts.length;
+  $('pickAvail').textContent = usable + '/' + accts.length + ' 可用';
+  /* ── 指定出图账号下拉（只在内容变化时重建，避免轮询把展开的下拉关掉） ── */
+  const sel = $('pickSel');
+  const wantVal = auto ? '__auto' : (cur.id || '__auto');
+  const sig = JSON.stringify([auto, accts.map(a => [a.id, dispName(a), a.loggedIn, a.paused, a.cooled, a.current])]);
+  if (sig !== pickSig) {
+    pickSig = sig;
+    sel.innerHTML = '<option value="__auto">自动分配（多号轮换）</option>' + accts.map(a => {
+      const stateTxt = a.paused ? '已暂停' : (a.cooled ? '额度用完' : (a.loggedIn ? '已登录' : '未登录'));
+      return '<option value="' + esc(a.id) + '">' + esc(dispName(a)) + '（' + stateTxt + '）</option>';
+    }).join('');
+  }
+  sel.value = wantVal;
+  $('btnLogout').disabled = !(cur && cur.loggedIn);
+  $('btnLogout').textContent = '退出「' + (dispName(cur) || '当前账号') + '」的登录';
+}
+async function poll() {
+  const r = await call('GET', '/status');
+  if (r && r.ok !== false && (r.accounts || r.qr)) st = r;
+  if (st) render();
+  clearTimeout(timer); timer = setTimeout(poll, 1500);
+}
+async function pollNow() { const r = await call('GET', '/status'); if (r && (r.accounts || r.qr)) { st = r; render(); } }
+async function startQr(mode) { return await call('POST', '/login/start', mode ? { mode: mode } : {}); }
+function refreshSoon() { setTimeout(pollNow, 500); }
+
+$('envToggle').onclick = () => { envGuideOpen = !envGuideOpen; renderEnv(); };
+$('envWin').onclick = () => { envGuideOs = 'windows'; renderEnv(); };
+$('envMac').onclick = () => { envGuideOs = 'macos'; renderEnv(); };
+const ALT_DOWNLOADS = {
+  baidu: 'https://pan.baidu.com/s/16xiapSr-hh5SbqMO1CCokQ?pwd=SHHA',
+  quark: 'https://pan.quark.cn/s/308549cdaf01?pwd=ADMD',
+  direct: 'https://pan.20082020.xyz/s/JBCG/SHHU'
+};
+async function openDownloadUrl(url, label){
+  try {
+    const r = await ipcRenderer.invoke('doubao-open-external', url);
+    setAct(r && r.ok ? ('已用系统默认浏览器打开' + label) : ('打开下载页失败：' + ((r && r.error) || '未知错误')), r && r.ok ? 'ok' : 'bad');
+  } catch (e) { setAct('打开下载页失败：' + ((e && e.message) || e), 'bad'); }
+}
+async function openChromeDownload(){ return openDownloadUrl(CHROME_DOWNLOAD, ' Chrome 官方下载页'); }
+$('envDownload').onclick = openChromeDownload;
+if ($('dlChromeBar')) $('dlChromeBar').onclick = openChromeDownload;
+[['altBaidu','baidu','百度网盘（提取码 SHHA）'],['dlBaiduBar','baidu','百度网盘（提取码 SHHA）'],['altQuark','quark','夸克网盘（提取码 ADMD）'],['dlQuarkBar','quark','夸克网盘（提取码 ADMD）'],['altDirect','direct','直接下载链接'],['dlDirectBar','direct','直接下载链接']].forEach(([id,key,label]) => {
+  const el = $(id); if (el) el.onclick = () => openDownloadUrl(ALT_DOWNLOADS[key], label);
+});
+$('envRecheck').onclick = async () => {
+  if (busy) return; busy = true; setAct('正在重新自检浏览器…');
+  try {
+    const ok = await checkEnv();
+    await pollNow();
+    setAct(ok ? '已检测到 Google Chrome，可以扫码登录了' : '仍未检测到 Google Chrome，请按上面的步骤安装', ok ? 'ok' : 'bad');
+  } finally { busy = false; }
+};
+$('btnAdd').onclick = async () => {
+  if (busy) return;
+  if (!envChecked) await checkEnv();
+  if (env && !env.chromeInstalled) { envGuideOpen = true; renderEnv(); setAct('请先安装 Google Chrome：展开的安装教程里有 Windows / macOS 步骤和官网下载按钮', 'bad'); return; }
+  busy = true; setAct('正在添加新账号…');
+  try {
+    const r = await call('POST', '/accounts/add', {});
+    if (!r || !r.ok) throw new Error((r && r.error) || '添加失败（本地后端未响应）');
+    await pollNow();
+    await startQr();   /* 默认在后台静默获取二维码 */
+    setAct('已添加新账号，正在后台静默获取二维码；用手机 豆包 / 飞书 App 扫码，或点「改用浏览器窗口」', 'ok');
+    await pollNow();
+  } catch (e) { setAct('添加账号失败：' + ((e && e.message) || e), 'bad'); }
+  finally { busy = false; }
+};
+$('btnRefresh').onclick = async () => {
+  if (busy) return; busy = true; setAct('正在复核登录状态…');
+  let r = null;
+  try { r = await call('POST', '/check', {}); } catch (e) { }
+  await pollNow(); busy = false;
+  if (r && r.loggedIn) {
+    setAct('已登录' + (r.nickname ? '：' + r.nickname : '') + '，可以正常出图了', 'ok');
+  } else if (r && r.busy) {
+    setAct('当前有任务在跑，等跑完再刷新登录态', 'ok');
+  } else {
+    /* 手机显示成功但这边还没同步：再自动刷新一次二维码，扫描一轮即可 */
+    let retried = false;
+    try {
+      const q = (st && st.qr) || {};
+      if (q.state === 'scanned' || q.state === 'expired') { await startQr(); retried = true; }
+    } catch (e) { }
+    await pollNow();
+    setAct(retried ? '尚未检测到登录，已自动刷新二维码，请再扫一次' : '尚未检测到登录，请扫码或点「刷新二维码」重试', 'bad');
+  }
+};
+$('btnQrRefresh').onclick = async () => {
+  if (busy) return; busy = true; setAct('正在重新获取登录二维码…');
+  try {
+    const q = await startQr();
+    setAct(q && q.state === 'error' ? ('获取二维码失败：' + (q.message || '')) : '已刷新二维码', q && q.state === 'error' ? 'bad' : 'ok');
+    await pollNow();
+  } finally { busy = false; }
+};
+$('btnQrBrowser').onclick = async () => {
+  if (busy) return;
+  if (!envChecked) await checkEnv();
+  if (env && !env.chromeInstalled) { envGuideOpen = true; renderEnv(); setAct('请先安装 Google Chrome：展开的安装教程里有 Windows / macOS 步骤和官网下载按钮', 'bad'); return; }
+  busy = true; setAct('正在打开浏览器窗口（豆包登录页）…');
+  try {
+    const q = await startQr('visible');
+    if (q && q.state === 'error') setAct('打开浏览器窗口失败：' + (q.message || ''), 'bad');
+    else setAct('已打开浏览器窗口（doubao.com/chat/create-image），可在窗口里直接扫码登录', 'ok');
+    await pollNow();
+  } finally { busy = false; }
+};
+$('qrClose').onclick = async () => { if (busy) return; setAct(''); try { await call('POST', '/login/cancel', {}); } catch (e) { } await pollNow(); };
+$('pickSel').onchange = async () => {
+  if (busy) return;
+  const v = String($('pickSel').value || '__auto');
+  busy = true;
+  try {
+    if (v === '__auto') {
+      const r = await call('POST', '/accounts/auto', { on: true });
+      if (r && r.ok === false) throw new Error(r.error || '切换失败');
+      setAct('已切到「自动分配（多号轮换）」：每次在可用账号里挑一个出图', 'ok');
+    } else {
+      const r = await call('POST', '/accounts/switch', { id: v });
+      if (r && r.ok === false) throw new Error(r.error || '切换失败');
+      setAct('已指定「' + dispName((st.accounts || []).find(a => a.id === v)) + '」为出图账号', 'ok');
+    }
+    await pollNow();
+  } catch (e) { setAct('切换出图账号失败：' + ((e && e.message) || e), 'bad'); await pollNow(); }
+  finally { busy = false; }
+};
+$('accts').onclick = async (ev) => {
+  const btn = ev.target.closest('button[data-act]');
+  const card0 = ev.target.closest('.acct');
+  if (!btn) {
+    /* v0.1.0：点账号卡片本身 = 把它设为当前出图账号（和「指定出图账号」下拉里选它一样） */
+    if (!card0 || busy) return;
+    const id0 = card0.getAttribute('data-id');
+    if (!id0 || (st && !st.autoMode && st.currentAccount === id0)) return;
+    busy = true; setAct('正在指定出图账号…');
+    try {
+      const r = await call('POST', '/accounts/switch', { id: id0 });
+      if (r && r.ok === false) throw new Error(r.error || '切换失败');
+      const a0 = (st.accounts || []).find(x => x.id === id0) || {};
+      setAct('已指定「' + dispName(a0) + '」为出图账号', 'ok');
+      await pollNow();
+    } catch (e) { setAct('指定出图账号失败：' + ((e && e.message) || e), 'bad'); }
+    finally { busy = false; }
+    return;
+  }
+  if (busy) return;
+  const card = btn.closest('.acct'); const id = card && card.getAttribute('data-id');
+  const a = (st.accounts || []).find(x => x.id === id) || {};
+  const act = btn.getAttribute('data-act');
+  if (act === 'note') { openNote(id, a); return; }
+  if (act === 'pause') {
+    busy = true; setAct(a.paused ? '正在恢复账号…' : '正在暂停账号…');
+    try {
+      const r = await call('POST', '/accounts/pause', { id: id, paused: !a.paused });
+      if (r && r.ok === false) throw new Error(r.error || '操作失败');
+      setAct(a.paused ? ('已恢复「' + dispName(a) + '」') : ('已暂停「' + dispName(a) + '」（不再参与出图）'), 'ok');
+      await pollNow();
+    } catch (e) { setAct('暂停/恢复失败：' + ((e && e.message) || e), 'bad'); }
+    finally { busy = false; }
+    return;
+  }
+  if (act === 'remove') {
+    const ok = (typeof window.confirm === 'function') ? window.confirm('移除账号「' + dispName(a) + '」？（它的独立 Chrome 配置不会自动清除）') : true;
+    if (!ok) return;
+    busy = true; setAct('正在移除账号…');
+    try {
+      const r = await call('POST', '/accounts/remove', { id: id });
+      if (r && r.ok === false) throw new Error(r.error || '移除失败');
+      setAct('已移除账号「' + dispName(a) + '」', 'ok');
+      await pollNow();
+    } catch (e) { setAct('移除账号失败：' + ((e && e.message) || e), 'bad'); }
+    finally { busy = false; }
+    return;
+  }
+  if (act === 'open') {
+    if (!envChecked) await checkEnv();
+    if (env && !env.chromeInstalled) { envGuideOpen = true; renderEnv(); setAct('请先安装 Google Chrome：展开的安装教程里有 Windows / macOS 步骤和官网下载按钮', 'bad'); return; }
+    busy = true; setAct('正在用「' + dispName(a) + '」打开豆包网页…');
+    try {
+      const r = await call('POST', '/accounts/open', { id: id });
+      if (r && r.ok === false) throw new Error(r.error || '打开失败');
+      if (!a.loggedIn || r.visible) setAct('已用「' + dispName(a) + '」的浏览器窗口打开豆包（' + (a.loggedIn ? '已登录 · AI 创作页' : '登录页 · 请扫码') + '）', 'ok');
+      await pollNow();
+    } catch (e) { setAct('打开网页失败：' + ((e && e.message) || e), 'bad'); }
+    finally { busy = false; }
+  }
+};
+function openNote(id, a) {
+  noteEditId = id;
+  $('noteWho').textContent = a.name || '';
+  $('noteInp').value = a.note || '';
+  $('noteMask').hidden = false;
+  setTimeout(() => { try { $('noteInp').focus(); $('noteInp').select(); } catch (e) { } }, 30);
+}
+function closeNote() { $('noteMask').hidden = true; noteEditId = ''; }
+$('noteCancel').onclick = closeNote;
+$('noteMask').addEventListener('mousedown', (e) => { if (e.target === $('noteMask')) closeNote(); });
+async function saveNote() {
+  const id = noteEditId; if (!id) return closeNote();
+  const note = String($('noteInp').value || '').trim();
+  closeNote();
+  busy = true;
+  try {
+    const r = await call('POST', '/accounts/note', { id: id, note: note });
+    if (r && r.ok === false) throw new Error(r.error || '保存失败');
+    const a = (st.accounts || []).find(x => x.id === id) || {};
+    setAct(note ? ('已把「' + (a.name || '') + '」备注为「' + note + '」') : ('已恢复默认名「' + (a.name || '') + '」'), 'ok');
+    await pollNow();
+  } catch (e) { setAct('保存备注失败：' + ((e && e.message) || e), 'bad'); }
+  finally { busy = false; }
+}
+$('noteSave').onclick = saveNote;
+$('noteInp').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveNote(); } else if (e.key === 'Escape') { e.preventDefault(); closeNote(); } });
+$('btnLogout').onclick = async () => {
+  if (busy) return;
+  const cur = (st && st.accounts || []).find(a => a.current) || {};
+  const ok = (typeof window.confirm === 'function') ? window.confirm('退出「' + dispName(cur) + '」的豆包登录态吗？') : true;
+  if (!ok) return;
+  busy = true; setAct('正在退出登录…');
+  try {
+    await call('POST', '/logout', {});
+    await startQr();
+    setAct('已退出登录，并重新获取了扫码二维码', 'ok');
+    await pollNow();
+  } finally { busy = false; }
+};
+$('btnClose').onclick = () => { try { ipcRenderer.send('doubao-login-win', 'close'); } catch (e) { window.close(); } };
+$('btnMin').onclick = () => { try { ipcRenderer.send('doubao-login-win', 'min'); } catch (e) { } };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('noteMask').hidden) { try { ipcRenderer.send('doubao-login-win', 'close'); } catch (x) { } } });
+(async function init() {
+  /* v0.1.0：进豆包入口第一步先自检本机浏览器；没装 Chrome 就只显示安装教程，不触发扫码/登录 */
+  const okEnv = await checkEnv();
+  await pollNow();
+  if (!okEnv) {
+    envGuideOpen = true; renderEnv();
+    setAct('未检测到 Google Chrome：请按安装教程操作，装完点「装好了，重新自检」', 'bad');
+    poll();
+    return;
+  }
+  const logged = !!(st && st.login && st.login.loggedIn === true);
+  const qs = (st && st.qr && st.qr.state) || 'idle';
+  if (!autoStarted && !logged && !['loading', 'ready', 'scanned'].includes(qs)) {
+    autoStarted = true;
+    await startQr();
+    await pollNow();
+  }
+  poll();
+})();
+</script>
+</body>
+</html>

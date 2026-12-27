@@ -1,0 +1,267 @@
+{
+ "id": "shuaihu-qwen21-all-v1",
+ "title": "Qwen2.1 全能编辑（文生/编辑·移除重绘·扩图）",
+ "version": "1.0.2",
+ "kind": "image-edit",
+ "workflowUi": "workflows/qwen21-all/workflow.json",
+ "peEnhanceInject": false,
+ "layerName": "AI 处理（Qwen全能）",
+ "note": "2026-12-28 新增：SHUAIHU-Qwen-2.1-ALL 单工作流功能区，5开关由面板参数注入（③扩图1716/②移除重绘1717/①忽略输入图1719/PE优化1721/透明背景1722，优先级③>②>①，②空词=移除有词=重绘）。PE节点1703走工作流内本地模型参数（增强方式=本地模型，api_key/api_base_url/model为空不存密钥）；manifest peEnhanceInject=false 阻止后端 moss-enhance/enhanceApi 覆盖注入（需后端 comfyProjectHost.js 同步更新后生效），不影响洗图区等其他工作流。部署副本取消了1702提示词与参考图LoadImage的旁路(mode=4)以便后端注入。2026-12-28 全图漂移修复：①尺寸节点1665由作者演示值 4:3/总像素1.0 改为 原始比例/固定长边（对齐旧指令改图区39 原始比例）；新增 aspect 参数注入1665比例（插件/浮窗本就下发 aspect，旧清单未声明被后端忽略），maxSize 同 id 双注入 1687(②上限)+1665固定边像素(①全图/文生采样长边)，后端 parameters 循环逐条注入故两处同值；全图无选区时 latent 与原图同比例、长边=maxSize，贴回等比铺满不 cover 裁切。备份后缀 .bak_20261228_driftfix。 2026-12-28 全图漂移修复2（driftfix2）：最新跑图0aee8317内嵌提交图证实1665实际注入比例=16:9（文生图测试时持久化的aspect被全图编辑继承，输入1080x1440却出2560x1440，贴回cover裁切重影），且PE仍走API（后端comfyProjectHost.js未覆盖peEnhanceInject修复，1703增强方式=API/deepseek扩写）。对齐指令改图区(image-edit-qwen-v2)：1665改原始比例/总像素/百万像素2.0（同39节点，megapixels参数注入，插件本就下发megapixels=getGlobalMp()默认2.0），取消maxSize双注入第二条（长边胶囊只管②创成上限1687）；一致性LoRA[1669]0.7->0.48（同指令区194）。aspect仅文生图(③②关①开)生效、全图编辑强制原始比例由插件main.js+后端comfyProjectHost.js修复包强制（见_调试区 Qwen全能全图漂移修复2包），装包前请手动把浮窗比例切回原始比例。备份后缀.bak_20261228_driftfix2。",
+ "inputs": {
+  "image": {
+   "nodeId": 1701,
+   "field": "image",
+   "required": true,
+   "note": "主图+遮罩 标准LoadImage[1701]（2026-12-28 由LoadImageGoohai保留透明=True改回，对齐旧重绘区LoadImage[299]，避免选区重绘时遮罩下原图不可见导致五官被重画）；文生图模式也需送主图，忽略输入图开关在工作流内顶替"
+  },
+  "images": [
+   {
+    "slot": 1,
+    "targets": [
+     {
+      "nodeId": 1712,
+      "field": "image_02"
+     },
+     {
+      "nodeId": 1703,
+      "field": "图像_02"
+     }
+    ]
+   },
+   {
+    "slot": 2,
+    "targets": [
+     {
+      "nodeId": 1712,
+      "field": "image_03"
+     },
+     {
+      "nodeId": 1703,
+      "field": "图像_03"
+     }
+    ]
+   },
+   {
+    "slot": 3,
+    "targets": [
+     {
+      "nodeId": 1712,
+      "field": "image_04"
+     },
+     {
+      "nodeId": 1703,
+      "field": "图像_04"
+     }
+    ]
+   },
+   {
+    "slot": 4,
+    "targets": [
+     {
+      "nodeId": 1712,
+      "field": "image_05"
+     },
+     {
+      "nodeId": 1703,
+      "field": "图像_05"
+     }
+    ]
+   },
+   {
+    "slot": 5,
+    "targets": [
+     {
+      "nodeId": 1712,
+      "field": "image_06"
+     },
+     {
+      "nodeId": 1703,
+      "field": "图像_06"
+     }
+    ]
+   }
+  ]
+ },
+ "prompt": {
+  "nodeId": 1702,
+  "field": "Text",
+  "required": false
+ },
+ "seed": {
+  "nodeId": 1709,
+  "field": "noise_seed"
+ },
+ "output": {
+  "nodeId": 1710,
+  "field": "images",
+  "filenamePrefixField": "filename_prefix"
+ },
+ "parameters": [
+  {
+   "id": "enableOutpaint",
+   "nodeId": 1716,
+   "field": "开关",
+   "type": "boolean",
+   "default": false,
+   "note": "启用③扩图"
+  },
+  {
+   "id": "enableRemoveRedraw",
+   "nodeId": 1717,
+   "field": "开关",
+   "type": "boolean",
+   "default": true,
+   "note": "启用②移除/重绘（空词移除/有词重绘）"
+  },
+  {
+   "id": "ignoreInput",
+   "nodeId": 1719,
+   "field": "开关",
+   "type": "boolean",
+   "default": false,
+   "note": "①忽略输入图（文生图）"
+  },
+  {
+   "id": "peOptimize",
+   "nodeId": 1721,
+   "field": "开关",
+   "type": "boolean",
+   "default": true,
+   "note": "PE提示词优化（默认开，对齐原工作流：本地模型保脸扩写；peEnhanceInject=false，后端不以设置页API覆盖。关=原词直达）"
+  },
+  {
+   "id": "transparentBg",
+   "nodeId": 1722,
+   "field": "开关",
+   "type": "boolean",
+   "default": false,
+   "note": "透明背景（提示词层，非alpha合成）"
+  },
+  {
+   "id": "aspect",
+   "nodeId": 1665,
+   "field": "比例",
+   "type": "enum",
+   "default": "原始比例",
+   "options": [
+    "原始比例",
+    "1:1",
+    "2:3",
+    "3:2",
+    "3:4",
+    "4:3",
+    "5:7",
+    "9:16",
+    "16:9",
+    "21:9",
+    "1:2",
+    "2:1"
+   ],
+   "note": "①文生图输出比例（GoohaiRatioAndResolution[1665]）。仅③扩图关+②创成关+①文生图开时生效；全图指令改图强制原始比例（插件/后端driftfix2包强制，防文生图16:9等持久化比例被全图继承导致2560x1440贴回cover重影）。装包前手动切回原始比例。"
+  },
+  {
+   "id": "maxSize",
+   "nodeId": 1687,
+   "field": "值",
+   "type": "integer",
+   "default": 2048,
+   "min": 768,
+   "max": 4096,
+   "step": 32,
+   "note": "②移除/重绘编辑区域最大采样尺寸上限[1687]。①全图/文生改走megapixels总像素（对齐指令改图区），长边胶囊不再决定①输出尺寸"
+  },
+  {
+   "id": "megapixels",
+   "nodeId": 1665,
+   "field": "百万像素",
+   "type": "float",
+   "default": 2.0,
+   "min": 1.0,
+   "max": 4.0,
+   "step": 0.1,
+   "note": "①全图指令改图/文生图总像素（1665模式=总像素，对齐指令改图区39百万像素；插件下发megapixels=getGlobalMp()默认2.0，2K档）。同输入1080x1440预期输出1248x1664同指令区"
+  },
+  {
+   "id": "outpaintMaxSize",
+   "nodeId": 1692,
+   "field": "值",
+   "type": "integer",
+   "default": 2048,
+   "min": 768,
+   "max": 4096,
+   "step": 32,
+   "note": "③扩图采样尺寸上限"
+  },
+  {
+   "id": "outpaintPadLeft",
+   "nodeId": 1699,
+   "field": "左",
+   "type": "integer",
+   "default": 0,
+   "min": 0,
+   "max": 400,
+   "step": 1,
+   "note": "③扩图外补画板左%：PS模型固定0（拉大画布框空白选区），防作者演示值110/114/24/396回潮"
+  },
+  {
+   "id": "outpaintPadRight",
+   "nodeId": 1699,
+   "field": "右",
+   "type": "integer",
+   "default": 0,
+   "min": 0,
+   "max": 400,
+   "step": 1,
+   "note": "③扩图外补画板右%：固定0"
+  },
+  {
+   "id": "outpaintPadTop",
+   "nodeId": 1699,
+   "field": "上",
+   "type": "integer",
+   "default": 0,
+   "min": 0,
+   "max": 400,
+   "step": 1,
+   "note": "③扩图外补画板上%：固定0"
+  },
+  {
+   "id": "outpaintPadBottom",
+   "nodeId": 1699,
+   "field": "下",
+   "type": "integer",
+   "default": 0,
+   "min": 0,
+   "max": 400,
+   "step": 1,
+   "note": "③扩图外补画板下%：固定0"
+  },
+  {
+   "id": "maskStrength",
+   "nodeId": 1673,
+   "field": "透明度",
+   "type": "float",
+   "default": 0.4,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "note": "遮罩力度：GulfSeaImageMergeMask[1673] 透明度，仅移除（空词）分支生效；有词重绘不经过该节点，调它对重绘保脸无效。默认 0.4；面板复用重绘区 maskStrength，浮窗遮罩胶囊调。1.00 纯色盖住选区，0.40 掺原图参考补画"
+  }
+ ],
+ "photoshop": {
+  "defaultReturn": "smart-object",
+  "supportsSelection": true,
+  "supportsAlpha": true,
+  "inputPolicy": "面板传5开关+aspect+maxSize+megapixels+outpaintMaxSize+maskStrength；全图指令改图（③②①全关）走①链：1665原始比例(强制)+总像素megapixels(默认2.0，同指令改图区)、一致性LoRA[1669]0.48；aspect仅文生图(③②关①开)生效；③扩图=拉大画布后选区框新增空白，1699四边固定0，输出同采集尺寸蒙版贴回只改选区；提示词可空（扩图空词插件补默认延续词）。"
+ },
+ "dependencies": {
+  "customNodes": [
+   "Goohaitools-comfyui",
+   "shuaihu_compat_nodes",
+   "comfyui-easy-use",
+   "ComfyUI-KJNodes",
+   "comfyui_layerstyle",
+   "rgthree-comfy"
+  ]
+ }
+}
