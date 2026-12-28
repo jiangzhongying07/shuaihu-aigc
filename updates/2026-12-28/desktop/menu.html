@@ -397,7 +397,10 @@ document.addEventListener('click', (e) => {
   if (!b || !menuData) return;
   if (b.id === 'fnTabSettings') { e.preventDefault(); return; }
   const sec = b.getAttribute('data-sec');
-  window.__fnSec = (window.__fnSec === sec) ? (sec === 'local' ? 'api' : 'local') : sec;
+  /* 2026-12-28：标签点击幂等——点「本地功能」永远停在本地组。旧逻辑再点一次已选标签会翻回另一组，
+     菜单重排/手抖连点时就像切过去又跳回来、要切好多次。已在该组且无搜索词时直接返回，不重渲染不卡顿。 */
+  if (window.__fnSec === sec && !window.__fnQuery) return;
+  window.__fnSec = sec;
   /* 点标签时清空搜索，回到分区列表 */
   window.__fnQuery = '';
   const si = document.getElementById('fnSearch'), sc = document.getElementById('fnSearchClear');

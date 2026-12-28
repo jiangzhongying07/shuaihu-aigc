@@ -3671,9 +3671,14 @@ ipcRenderer.on('menu-pick', (_e, d) => {
     window.__doubaoKeepView = false;
     const __prevPromptView = current;
     current = d.value;
-    /* v0.1.0：点了功能区立刻把新视图发给插件，并记下点击时间——1.5 秒内插件回推的旧 state.view 不覆盖刚选的区（解决来回跳、要点两次才切过去） */
+    /* 2026-12-28 切区不跳回：主进程 popup-pick 已发过一次 setView，这里不再重复发
+       （旧版发两次，插件 setView+横条搬 DOM 做两遍，卡顿且旧 state 排队更久）。
+       改记乐观锁 __viewWant：插件 state 回传确认到新区之前，旧 state.view 一律不覆盖；
+       超过 1.5 秒还没确认就补发一次（最多等 8 秒），一次点击到位。 */
     window.__viewPickAt = Date.now();
-    try { send('setView', { view: current }); } catch (e) { }
+    window.__viewWant = current;
+    window.__viewWantAt = Date.now();
+    window.__viewWantResentAt = Date.now();
     if (current !== __prevPromptView) { try { restorePromptForView(current); } catch (e) { } }
     if (current !== 'doubao') { $('fnLabel').textContent = d.label || ''; }
     paintDoubaoIcons();
@@ -5529,6 +5534,19 @@ ipcRenderer.on('ps-event', (_e, msg) => {
       try { send('setView', { view: __want }); } catch (e) { }
     }
   }
+  /* 2026-12-28 乐观锁确认：刚在浮窗选了新区时，插件每 1.2 秒推的 state 可能还是旧区
+     （旧版只挡 1.5 秒，插件忙时旧 state 1.5 秒后到达就把浮窗拽回 API 区，要切好多次）。
+     现在等 state.view 真变成目标区才解锁；未确认期间忽略旧 view 并节流补发 setView，8 秒超时才放行。 */
+  if (window.__viewWant && st.view) {
+    if (st.view === window.__viewWant) { window.__viewWant = ''; }
+    else if (Date.now() - (window.__viewWantAt || 0) < 8000) {
+      __ignoreStView = true;
+      if (Date.now() - (window.__viewWantResentAt || 0) > 1500) {
+        window.__viewWantResentAt = Date.now();
+        try { send('setView', { view: window.__viewWant }); } catch (e) { }
+      }
+    } else { window.__viewWant = ''; }
+  }
   if (st.view && !__ignoreStView && Date.now() - (window.__viewPickAt || 0) > 1500) {
     /* v1.8.20：智能扩图（新）已删除。PS 侧回传的旧视图名若不在列表里，
        不要拿它覆盖当前区（否则标签显示「移除」但实际跑的是别的区）。 */
@@ -5554,7 +5572,9 @@ ipcRenderer.on('ps-event', (_e, msg) => {
       if (current !== 'doubao') $('fnLabel').textContent = (VIEWS.find(v => v[0] === current) || [, ''])[1];
       paintDoubaoIcons(); markMenu();
       if (__stAllowed && st.view === 'doubao') window.__doubaoKeepView = false;
-      syncMaskByView(); syncRefByView(); syncUpscaleChip(); syncApiModelChip(); syncApiGenModeChip(); syncPromptToolsByView(); syncMeChips(); syncRmbgMode(); syncSplitMode(); syncPromptHint(); if (ME_VIEWS[current]) loadDenoise();
+      /* 2026-12-28 防卡顿：state 每 1.2 秒推一次，区没变就不重刷整排胶囊（参数变化另有各自同步）；
+         只在真切区时刷，避免布局抖动抢点击。 */
+      if (__useView !== __prevStateView) { syncMaskByView(); syncRefByView(); syncUpscaleChip(); syncApiModelChip(); syncApiGenModeChip(); syncPromptToolsByView(); syncMeChips(); syncRmbgMode(); syncSplitMode(); syncPromptHint(); if (ME_VIEWS[current]) loadDenoise(); }
       if (st.view === 'aiupscale' || st.view === 'colorrestore') { setTimeout(() => { try { refreshUpOptions(); } catch (e) { } }, 200); }
     } else if (!_hideTransient && st.view && st.view !== 'apifill' && st.view !== 'apiedit') { window.__doubaoKeepView = false; }
     syncYifuUpChip();
