@@ -42,6 +42,30 @@ cd ~/Downloads && curl -L -sS -o shuaihu-mac.zip "https://ps.20082020.xyz/shuaih
 - macOS（Apple 芯片 / Intel）或 Windows 10/11
 - Google Chrome（豆包网页跑图用）
 
+## 附：修复工具 —— PS 2027 数位板无压感（高漫 M6）
+
+> 独立小工具，不改插件本体，只改 Photoshop 自己的两个笔压设置；不装插件也能单独使用。
+
+| 项目 | 说明 |
+| --- | --- |
+| 数位板 | **高漫（GAOMON）M6**（GaomonTablet 驱动 16.0.0.218） |
+| Photoshop | **Adobe Photoshop 2027**，版本 `28.1.0 20261211.r.12 c1d27bf`，x64 (final, Release) |
+| 现象 | 旧版 PS（如 2026 v27）压感正常；PS 2027 里笔能画但**没有压感**（线条等粗），画笔设置「形状动态 → 控制：钢笔压力」旁有黄色警告三角 |
+| 驱动设置 | 高漫驱动面板里的「启用 Windows Ink」保持**关闭**即可，无需开 INK |
+
+**使用方法（一键）**
+
+1. 打开本仓库 [`tools/PS2027-WinTab-Fix/`](tools/PS2027-WinTab-Fix/)；
+2. 双击 **`一键修复PS压感.cmd`**（英文名副本 `Fix-PSWinTab.cmd`），不需要管理员权限；
+3. 脚本会自动：关闭正在运行的 PS（有未保存文档时会在 PS 里弹保存提示）→ 备份原设置 → 改好两个开关 → 重新打开 PS 并检查进程有没有加载 `WinTab32.dll`，看到 `[成功]` 后用压感笔画几笔，线条有粗细变化即恢复。
+
+**修了什么（两项缺一不可）**
+
+1. `%APPDATA%\Adobe\Adobe Photoshop 2027\Adobe Photoshop 2027 Settings\PSUserConfig.txt` 写入 `UseSystemStylus 0` —— 让 PS 走 WinTab 通道（不用系统触控笔 / Windows Ink 通道）。PS 2026 v27 及更早只需要这一条；
+2. 同目录 `UIPrefs.psp` 里的隐藏偏好 `useWinTab` 改为 `1` —— PS 2027 新增，默认 `0`；**不开它 PS 2027 不会加载 `WinTab32.dll`，所以只写 `UseSystemStylus 0` 没效果**。
+
+改前自动备份为 `*.bak_pswintab_<时间戳>`；只改 `%APPDATA%` 下 PS 的设置文件，不动驱动、不动 PS 程序。以后升级 / 重装 PS 或换电脑，双击同一脚本即可。详细说明见 [`tools/PS2027-WinTab-Fix/说明.txt`](tools/PS2027-WinTab-Fix/说明.txt)。
+
 ## 更新记录
 
 - **v0.1.0（2026-12-24）**：首个公开 Mac 包。登录界面 `SHUAIHU AIGC` 字样（压图底部居中）；启动 app 修复（包自动搬到 Application Support 避开 TCC、nohup 拉起、退出后不再自动重启）；豆包后台 Chrome 全程最小化不弹窗（参照羽境流程）；浮窗长时间空闲卡死修复（关遮挡检测 + 看门狗自愈 + 唤醒重绘）；候选缩略图/历史记录修复。

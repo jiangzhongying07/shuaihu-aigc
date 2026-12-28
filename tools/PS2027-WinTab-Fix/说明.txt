@@ -1,0 +1,43 @@
+﻿PS 2027 压感一键修复（WinTab） 使用说明
+==========================================
+
+【适用版本】
+  · 数位板：高漫（GAOMON）M6（GaomonTablet 驱动 16.0.0.218）
+  · Photoshop：Adobe Photoshop 2027，版本 28.1.0 20261211.r.12 c1d27bf，x64 (final, Release)
+  · 现象：笔能画但没压感（线条等粗）；高漫驱动「启用 Windows Ink」保持关闭即可，不用开 INK
+
+【怎么用】
+  双击「一键修复PS压感.cmd」即可，不需要管理员权限。
+  它会：
+    1) 如果 Photoshop 正在运行，先请它正常退出（有未保存的文档会弹 PS 自己的保存提示）；
+    2) 自动找到已安装的 Photoshop 设置目录；
+    3) 在 PSUserConfig.txt 里写入     UseSystemStylus 0
+    4) 把 UIPrefs.psp 里的 useWinTab 从 0 改成 1（PS 2027 新增的隐藏开关，默认关）；
+    5) 自动重新打开 Photoshop，并在 80 秒内检查进程有没有加载 WinTab32.dll，打印成功/失败。
+
+  以后新装/升级 PS 版本后，再双击一次即可。
+  高漫驱动面板里的「启用 Windows Ink」保持关闭（不用开 INK）。
+
+【为什么之前只写 UseSystemStylus 0 没用】
+  · PS 2026 (v27) 及以前：只认 PSUserConfig.txt 里的 UseSystemStylus 0。
+  · PS 2027 (v28) 多了一个独立偏好 useWinTab（存在 UIPrefs.psp 里），默认 0；
+    不开它，PS 2027 根本不加载 WinTab32.dll，所以光写 UseSystemStylus 0 没效果。
+  · 两项都设好之后，Photoshop 进程会加载 C:\Windows\System32\WinTab32.dll（高漫驱动自带），
+    笔压就回来了。修复后「画笔设置 → 形状动态 → 控制：钢笔压力」不再有黄色警告三角。
+
+【改动/备份在哪】
+  · 原文件备份名：PSUserConfig.txt.bak_pswintab_<时间戳>、UIPrefs.psp.bak_pswintab_<时间戳>
+    位置：C:\Users\<你>\AppData\Roaming\Adobe\Adobe Photoshop 2027\Adobe Photoshop 2027 Settings\
+
+【文件清单】
+  一键修复PS压感.cmd   —— 双击运行（调用下面这个脚本）
+  Fix-PSWinTab.cmd     —— 同上，英文名副本
+  Fix-PSWinTab.ps1     —— 实际干活的 PowerShell 脚本（UTF-8 带 BOM）
+  说明.txt             —— 本说明
+  README.md            —— 仓库内简介
+
+【排查】
+  · 脚本提示“UIPrefs.psp 还不存在”：先手动启动一次 PS，再双击一次脚本。
+  · 脚本说改好了但检测不到 WinTab32.dll：确认 高漫驱动已装（System32\wintab32.dll 存在），
+    把 PS 完全退出再开一次；还不行就把脚本窗口的文字发我。
+  · 想不自动重开 PS：Fix-PSWinTab.ps1 -NoLaunch
