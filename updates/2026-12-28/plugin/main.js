@@ -13617,7 +13617,7 @@ async function runEdit() {
    结果结构与 /comfy/run 一致，复用编辑族的选区蒙版贴回 / 对齐链路。 */
 async function callDoubaoDirectJob(body) {
   log('豆包直连：正在创建任务（本机后台驱动 Chrome 打开豆包「AI 创作 · 图片生成」）…');
-  const j = await call('/doubao-direct/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pngBase64: body.pngBase64, prompt: body.prompt, model: body.params && body.params.doubaoModel || '' }) });
+  const j = await call('/doubao-direct/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pngBase64: body.pngBase64, images: Array.isArray(body.images) ? body.images.slice(0, 4) : [], prompt: body.prompt, model: body.params && body.params.doubaoModel || '' }) /* 2026-12-28：直连此前丢弃参考图，现一并发出（后端 doubaoDirect 同步接收） */ });
   const id = (j && j.id) || '';
   if (!id) throw new Error((j && (j.error || j.message)) || '后端没有返回任务 id（请确认后端已更新并重启）');
   log('豆包直连：任务已提交（' + id + '），等待豆包网页出图…');
