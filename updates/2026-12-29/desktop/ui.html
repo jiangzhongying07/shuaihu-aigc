@@ -6095,6 +6095,11 @@ refreshRefs();      /* v1.6.8：启动时从 PS 拉一次参考图列表（若�
     const clearTextIntent = () => { textIntent = false; allowFocus = false; focusKeepUntil = 0; focusClaimUntil = 0; };
     document.addEventListener('pointerdown', (e) => {
       if (isText(e.target)) { markTextIntent(true); sendFocusable(true); return; }
+      /* 2026-12-29 输入法修复：点运行键不结束打字意图、不交还焦点。
+         旧逻辑点运行键立刻 clearTextIntent+sendFocusable(false)，主进程再把
+         前台切回 PS，Windows 按窗口线程恢复输入法状态，英文就被翻成中文。
+         现在跑图全程浮窗保持前台与当前输入法状态，不模拟任何按键。 */
+      if (e.target && e.target.closest && e.target.closest('#play')) return;
       /* 点按钮/空白：结束打字保护；若浮窗此刻拿着焦点（比如刚在输入框打完字），稍后交还 PS（延后一点，别打断本次点击） */
       clearTextIntent();
       setTimeout(() => {

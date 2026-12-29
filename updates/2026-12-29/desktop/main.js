@@ -308,13 +308,13 @@ ipcMain.on('panel-focusable', (e, need) => {
          绝不调用 psfocus.exe，否则会把 PS 内输入框的光标打掉。
          2026-12-28 光标修复：延迟触发时必须复检——期间用户又点回输入框（生成号变了）
          或正在打字（typingHold）就绝不 psfocus，旧逻辑只看 isFocused 会把刚回来的光标再打掉。 */
-      if (wasFocused) setTimeout(() => {
-        try {
-          if (global.__panelFocusGen !== gen) return;
-          if (Date.now() < (global.__typingHoldUntil || 0)) return;
-          if (w && !w.isDestroyed() && w.isFocused()) refocusPhotoshop();
-        } catch (e) { }
-      }, 40);
+      /* 2026-12-29 输入法修复：不再调用 psfocus.exe 主动把前台切回 PS。
+         Windows 输入法的中/英文状态按前台窗口线程分别记忆，浮窗里是英文、
+         PS 线程记着中文时，代码主动 SetForegroundWindow(PS) 就会把任务栏
+         输入法从英文翻成中文（跑图后最明显）。现在只 setFocusable(false)，
+         不主动切换前台窗口，输入法状态保持用户当前的样子；用户点回 PS 时
+         由系统自然激活。代价：打完字点浮窗按钮后选区蚂蚁线要等点回 PS 才恢复。 */
+      void wasFocused; void gen;
     }
   } catch (err) { }
 });
