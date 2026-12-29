@@ -10724,6 +10724,30 @@ function toggleAutoPaste() {
 
 }
 
+
+/* 2026-12-29 对齐飞鱼：SD 结果贴回后给智能对象加 USM 锐化智能滤镜（非破坏，可在图层下关/改）。
+   飞鱼图层面板即「USM 锐化 + 智能滤镜」。参数推断：数量85% 半径按目标长边缩放(约1.2px@1200) 阈值3，
+   保护皮肤平滑区不锐噪点。原地替换同批次不重复叠加。 */
+async function applySdUsmSmartFilter(doc, placedId, item) {
+  try {
+    const layer = findLayerByIdInDoc(doc, placedId);
+    if (!layer) return false;
+    const longEdge = Math.max(Number(item && item.target && item.target.width) || 0, Number(item && item.target && item.target.height) || 0, 800);
+    const radius = Math.max(0.8, Math.min(2.0, longEdge / 1000));
+    await shModal(async () => {
+      try { doc.activeLayers = [layer]; } catch (e) { }
+      if (typeof layer.applyUnSharpMask === 'function') { await layer.applyUnSharpMask(85, radius, 3); return; }
+      await action.batchPlay([{ _obj: 'unsharpMask', amount: { _unit: 'percentUnit', _value: 85 }, radius: { _unit: 'pixelsUnit', _value: radius }, threshold: 3 }], { synchronousExecution: true, modalBehavior: 'execute', dialogOptions: 'dontDisplay' });
+    }, { commandName: 'SHUAIHU SD USM 锐化' });
+    log('SD 后处理：已加 USM 锐化智能滤镜（数量85% · 半径' + radius.toFixed(1) + 'px · 阈值3，可在图层智能滤镜下调整/关闭）');
+    return true;
+  } catch (e) { try { log('SD USM 锐化跳过：' + ((e && e.message) || e)); } catch (_) { } return false; }
+}
+function isSdVariantItem(item) {
+  const s = String((item && item.layerName) || '') + ' ' + String((item && item.taskLabel) || '');
+  return /^SD\s|SD 皮肤|SD 美白|SD 局部|SD 高清/.test(s);
+}
+
 async function applyVariant(key, id, opts) {
 
 
@@ -10916,6 +10940,7 @@ async function applyVariantInner(key, id, opts) {
   }
 
   g.placed = { id: placed.id, name: placed.name, docId: doc.id, key: aliasVariantKey(key), batchId: item.batchId || null };
+  if (isSdVariantItem(item) && !replacedInPlace) { try { await applySdUsmSmartFilter(doc, placed.id, item); } catch (e) { } }
 
   /* v1.0.8：画布蚂蚁线按你画的原始选区还原，不受自动蒙版影响。 */
   if (await finishRunSelection(item.capture, doc)) log(clearSelAfterRunEnabled() ? '已清除画布选区（下次跑图请重新框选）' : '画布选区已还原为你画的形状（贴回未改动选区）');
